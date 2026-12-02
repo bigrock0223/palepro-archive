@@ -62,6 +62,10 @@ def insert_cols(at, names, tpl_col, width=None):
     if ws.auto_filter.ref: ws.auto_filter.ref = shift_ref(ws.auto_filter.ref, at, n)
     tpl_styles = [copy.copy(ws.cell(r, tpl_col)._style) for r in range(1, ws.max_row + 1)]
     ws.insert_cols(at, n)
+    # セルのリンク（ハイパーリンク）は位置が元のまま残るので、ずれたセルの位置に合わせる
+    for row in ws.iter_rows():
+        for cell in row:
+            if cell.hyperlink is not None: cell.hyperlink.ref = cell.coordinate
     ws.column_dimensions.clear()
     for c, (w, hidden, lvl) in widths.items():
         nc = c if c < at else c + n
