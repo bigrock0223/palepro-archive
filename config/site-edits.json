@@ -26,7 +26,8 @@
     {"name":"メイド","keywords":[],"added":"2026-12-02"},
     {"name":"パレ研バラエティ","keywords":["パレ研バラエティ"],"added":"2026-12-02"},
     {"name":"手書き","keywords":[],"added":"2026-12-02"},
-    {"name":"巫女","keywords":[],"added":"2026-12-02"}
+    {"name":"巫女","keywords":[],"added":"2026-12-02"},
+    {"name":"学生服","keywords":[],"added":"2026-12-02"}
   ],
   "videos": {
     "__0ibLAOedg": {"genres":["ライブ","雑談","公式配信","パレプロEX"]},
@@ -726,7 +727,7 @@
     "agDhWDcxejg": {"genres":["歌枠","水着"]},
     "aggkmWCnp0o": {"genres":["水着"]},
     "aGJVij0bJfc": {"genres":["ゲーム","企画","公式配信","パレプロEX","レガギマ"]},
-    "aGKCeIvvbOw": {"genres":["3D","公式配信","パレプロEX"]},
+    "aGKCeIvvbOw": {"reviewed":"2026-12-02","genres":["3D","公式配信","パレプロEX","企画","シチュボ","学生服"]},
     "agLqIwyJHDA": {"genres":["オリジナル曲","ゲーム","公式MV"]},
     "agmcbU_P1uE": {"genres":["雑談","振り返り"]},
     "AgNk6Ng7ksA": {"reviewed":"2026-12-02","genres":["踊ってみた","3D"]},
@@ -2096,7 +2097,7 @@
     "MllZVO2ewxk": {"reviewed":"2026-11-23","genres":["雑談","お名前呼び"]},
     "mLUm3zmlcJE": {"genres":["雑談","縦型配信"]},
     "Mm7QH5v3SAw": {"genres":["雑談","記念","公式配信","パレプロEX"]},
-    "MMkkj6QfquQ": {"genres":["3D","雑談","誕生日","記念","お知らせ","公式配信","パレプロEX"]},
+    "MMkkj6QfquQ": {"reviewed":"2026-12-02","genres":["3D","パレプロEX","公式配信","企画","学生服"]},
     "MmllXj_JkuI": {"genres":["誕生日","記念","お知らせ","メイド"]},
     "mmU6lB-RKVU": {"genres":["雑談","企画","公式配信","パレプロEX"]},
     "MnbteKU8H4Q": {"reviewed":"2026-11-23"},
