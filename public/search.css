@@ -75,7 +75,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
   padding: 12px 16px; border-bottom: 1px solid var(--line);
 }
-.count { margin: 0; flex: 1 1 auto; font-size: 14px; }
+.count { margin: 0; flex: 0 1 auto; font-size: 14px; }
 .count strong { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .count .range { font-size: 12px; color: var(--muted); }
 .sortbox { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -145,7 +145,19 @@ select, input[type=date] {
 /* ページ番号 */
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; flex-wrap: wrap; }
 .pager:empty { display: none; }
-.pager.top { border-bottom: 1px solid var(--line); }
+.pager.top { padding: 0; }
+.pager.top:empty + .sortbox { margin-left: auto; } /* ページ番号がないとき、並び順を右に寄せる */
+.pager.top:not(:empty) { margin-right: auto; }
+/* 結果の欄が狭いとき（画面幅が中くらい）は、件数の行のページ番号を「‹ 1 / 205 ›」に縮めて1行に収める */
+.results-panel { container-type: inline-size; }
+/* 件数の行にページ番号があるときは「（1〜60件目）」を省く（下のページ番号の横に出ている） */
+.count:has(+ .pager.top:not(:empty)) .range { display: none; }
+@container (max-width: 960px) {
+  .pager.top .nums { display: none; }
+  .pager.top .spnav { display: flex; align-items: center; gap: 4px; }
+  .pager.top .spnav .pos { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .pager.top .spnav .pos strong { color: var(--ink); }
+}
 .pager .info { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pager .nums { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
 .pager button { min-width: 36px; height: 36px; padding: 0 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; font-variant-numeric: tabular-nums; }
@@ -257,7 +269,16 @@ select, input[type=date] {
   .items.list .sub, .items.card .sub { display: flex; }
 
   .pager { padding: 16px; }
-  .pager.top { padding: 8px 16px; border-bottom: none; }
+  .pager.top:not(:empty) { justify-self: end; padding: 0; margin: 0; gap: 4px; flex-wrap: nowrap; }
+  .pager.top:empty { display: none; }
+  .pager.top .spnav button { width: 36px; min-width: 36px; height: 36px; padding: 0; font-size: 14px; font-weight: 600; }
+  .pager.top .spnav .next:not(:disabled) { background: var(--panel); border-color: var(--line); color: var(--ink); }
+  .pager.top .pos { font-size: 12px; white-space: nowrap; }
+  .pager.top:empty + .sortbox { margin-left: 0; }
+  /* 件数とページ番号を同じ行に：ページ番号は件数の右端に重ねて置き、件数の文字がその下に入らないよう右を空ける */
+  .count { grid-column: 1 / -1; }
+  .pager.top { grid-area: count; align-self: center; }
+  .count:has(+ .pager.top:not(:empty)) { padding-right: 136px; }
   .pager .info, .pager .nums { display: none; }
   .pager .spnav { display: contents; }
   .pager .spnav button { height: 44px; padding: 0 16px; }

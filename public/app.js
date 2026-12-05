@@ -207,8 +207,7 @@
   }
 
   // 表示するページ番号: 1 … 4 5 [6] 7 8 … 20
-  function pageList(cur, total) {
-    const r = 2;
+  function pageList(cur, total, r = 2) { // r: 今のページの前後にいくつ出すか
     const near = Array.from({ length: r * 2 + 1 }, (_, i) => cur - r + i);
     const set = new Set([1, total, ...near].filter((n) => n >= 1 && n <= total));
     const nums = [...set].sort((a, b) => a - b);
@@ -216,17 +215,20 @@
     nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) out.push(null); out.push(n); });
     return out;
   }
-  function renderPager(total, count, start) {
+  // top=true は件数の行に置く小さいもの（件数の表示は省き、スマホは ‹ 1 / 205 ›）
+  function renderPager(total, count, start, top = false) {
     if (!count) return '';
-    const info = `<span class="info">${num(start + 1)}〜${num(Math.min(start + PAGE, count))}件 / ${num(count)}件</span>`;
+    const info = top ? '' : `<span class="info">${num(start + 1)}〜${num(Math.min(start + PAGE, count))}件 / ${num(count)}件</span>`;
     if (total <= 1) return info;
     const nav = (n, label, cls, aria) => `<button type="button" class="${cls}" data-page="${n}" ${n === page ? 'disabled' : ''} aria-label="${aria}">${label}</button>`;
-    const nums = pageList(page, total).map((n) => n === null ? '<span class="gap">…</span>'
+    const nums = pageList(page, total, top ? 1 : 2).map((n) => n === null ? '<span class="gap">…</span>'
       : `<button type="button" data-page="${n}" ${n === page ? 'aria-current="page" disabled' : ''} aria-label="${n}ページ">${n}</button>`).join('');
     return info
       + `<div class="nums">${nav(Math.max(1, page - 1), '前へ', 'prev', '前のページ')}${nums}${nav(Math.min(total, page + 1), '次へ', 'next', '次のページ')}</div>`
       // スマホ用：前へ / 1 / 204 ページ / 次へ
-      + `<div class="spnav">${nav(Math.max(1, page - 1), '前へ', 'prev', '前のページ')}<span class="pos"><strong>${page}</strong> / ${total} ページ</span>${nav(Math.min(total, page + 1), '次へ', 'next', '次のページ')}</div>`;
+      + (top
+        ? `<div class="spnav">${nav(Math.max(1, page - 1), '‹', 'prev', '前のページ')}<span class="pos"><strong>${page}</strong> / ${total}</span>${nav(Math.min(total, page + 1), '›', 'next', '次のページ')}</div>`
+        : `<div class="spnav">${nav(Math.max(1, page - 1), '前へ', 'prev', '前のページ')}<span class="pos"><strong>${page}</strong> / ${total} ページ</span>${nav(Math.min(total, page + 1), '次へ', 'next', '次のページ')}</div>`);
   }
 
   let lastCount = 0;
@@ -242,8 +244,8 @@
     $('list').className = `items ${state.view}`;
     $('list').innerHTML = res.slice(start, start + PAGE).map(item).join('');
     $('pager').innerHTML = renderPager(total, res.length, start);
-    // 上のページ番号は、2ページ以上あるときだけ（1ページなら件数の行と同じ内容になるため）
-    $('pagerTop').innerHTML = total > 1 ? $('pager').innerHTML : '';
+    // 件数の行のページ番号は、2ページ以上あるときだけ
+    $('pagerTop').innerHTML = total > 1 ? renderPager(total, res.length, start, true) : '';
     $('empty').hidden = res.length > 0;
     for (const b of $('viewSwitch').querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === state.view);
     const active = (state.q ? 1 : 0) + state.members.length + state.units.length + state.genres.length + state.costumes.length

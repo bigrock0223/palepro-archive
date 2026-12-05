@@ -6,7 +6,7 @@
   <title>パレサーチ ― パレプロ アーカイブ検索（非公式ファンサイト）</title>
   <!-- 検索サイト専用の見た目（B案）。確認モードは style.css を使う -->
   <!-- ?v= は変更のたびに日付を変える（ブラウザに古いファイルを使わせないため） -->
-  <link rel="stylesheet" href="search.css?v=20261205d">
+  <link rel="stylesheet" href="search.css?v=20261205e">
 </head>
 <body>
   <header class="site-header">
@@ -34,6 +34,7 @@
             <span id="filterToggleText">絞り込み</span>
           </button>
           <p class="count" id="count" aria-live="polite"></p>
+          <nav class="pager top" id="pagerTop" aria-label="ページ（上）"></nav>
           <label class="sortbox"><span class="sortlabel">並び順</span>
             <select id="sort">
               <option value="new">新しい順</option>
@@ -47,7 +48,6 @@
             <button type="button" data-view="card" aria-pressed="false">カード</button>
           </div>
         </div>
-        <nav class="pager top" id="pagerTop" aria-label="ページ（上）"></nav>
         <ul class="items list" id="list"></ul>
         <p class="empty" id="empty" hidden>条件に合うアーカイブがありません。<br>条件を減らすか、「条件をクリア」を押してください。</p>
         <nav class="pager" id="pager" aria-label="ページ"></nav>
@@ -149,6 +149,6 @@
   </footer>
 
   <script src="data/archives.js"></script>
-  <script src="app.js?v=20261205d"></script>
+  <script src="app.js?v=20261205e"></script>
 </body>
 </html>
