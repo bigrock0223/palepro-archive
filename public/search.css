@@ -161,7 +161,15 @@ select, input[type=date] {
 .linkbtn { border: none; background: none; padding: 4px 0; font-size: 12px; color: var(--accent-ink); }
 .linkbtn:hover { text-decoration: underline; }
 .box { margin: 0; padding: 0; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
-.box-head { padding: 8px 12px; background: var(--soft); font-size: 12px; font-weight: 600; color: var(--muted); }
+/* 見出し＝開閉ボタン。閉じると .box.collapsed で中身を隠す（状態はブラウザに保存） */
+.box-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 8px 12px; border: 0; background: var(--soft); font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; cursor: pointer; }
+.box-head:hover { color: var(--ink); }
+.box-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.box-head .name { flex: 1; min-width: 0; }
+.box-head .sel { padding: 0 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.box-head .chev { flex: none; transition: transform 0.15s; }
+.box.collapsed .box-head .chev { transform: rotate(-90deg); }
+.box.collapsed .box-body { display: none; }
 .box-body { padding: 8px 12px 12px; }
 .box-body.stack { display: flex; flex-direction: column; gap: 12px; }
 
@@ -287,6 +295,7 @@ select, input[type=date] {
   .typelist label:has(input:checked) { background: var(--ink); border-color: var(--ink); color: var(--panel); }
   .typelist label:has(input:checked) .n { color: var(--on-ink-muted); }
   .typelist label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .box-head { min-height: 44px; } /* スマホは指で押しやすい高さに */
   .checklist label { min-height: 44px; margin: 0 -12px; padding: 0 12px; border-radius: 0; border-bottom: 1px solid var(--soft); }
   .checklist input, .subopts input, .andopt input { width: 18px; height: 18px; }
   .subopts label, .andopt { min-height: 40px; font-size: 14px; }

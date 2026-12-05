@@ -6,7 +6,7 @@
   <title>パレサーチ ― パレプロ アーカイブ検索（非公式ファンサイト）</title>
   <!-- 検索サイト専用の見た目（B案）。確認モードは style.css を使う -->
   <!-- ?v= は変更のたびに日付を変える（ブラウザに古いファイルを使わせないため） -->
-  <link rel="stylesheet" href="search.css?v=20261205b">
+  <link rel="stylesheet" href="search.css?v=20261205c">
 </head>
 <body>
   <header class="site-header">
@@ -65,13 +65,13 @@
       <div class="filters-body">
         <fieldset class="box">
           <legend class="sr">種類</legend>
-          <div class="box-head" aria-hidden="true">種類</div>
+          <button type="button" class="box-head" data-box="type" aria-expanded="true"><span class="name">種類</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="box-body typelist" id="types"></div>
         </fieldset>
 
         <fieldset class="box">
           <legend class="sr">メンバー（出演）</legend>
-          <div class="box-head" aria-hidden="true">メンバー（出演）</div>
+          <button type="button" class="box-head" data-box="member" aria-expanded="true"><span class="name">メンバー（出演）</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="box-body">
             <div class="checklist" id="members"></div>
             <div class="subopts">
@@ -84,13 +84,13 @@
 
         <fieldset class="box" id="unitField">
           <legend class="sr">ユニット</legend>
-          <div class="box-head" aria-hidden="true">ユニット</div>
+          <button type="button" class="box-head" data-box="unit" aria-expanded="true"><span class="name">ユニット</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="box-body chips" id="units"></div>
         </fieldset>
 
         <fieldset class="box">
           <legend class="sr">ジャンル</legend>
-          <div class="box-head" aria-hidden="true">ジャンル</div>
+          <button type="button" class="box-head" data-box="genre" aria-expanded="true"><span class="name">ジャンル</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="box-body">
             <label class="andopt"><input type="checkbox" id="genreAnd"> 選んだジャンルをすべて含む</label>
             <div class="checklist" id="genres"></div>
@@ -100,7 +100,7 @@
 
         <fieldset class="box" id="costumeField" hidden>
           <legend class="sr">衣装</legend>
-          <div class="box-head" aria-hidden="true">衣装</div>
+          <button type="button" class="box-head" data-box="costume" aria-expanded="true"><span class="name">衣装</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="box-body">
             <div class="checklist" id="costumes"></div>
           </div>
@@ -108,7 +108,7 @@
 
         <fieldset class="box">
           <legend class="sr">長さ・配信日</legend>
-          <div class="box-head" aria-hidden="true">長さ・配信日</div>
+          <button type="button" class="box-head" data-box="date" aria-expanded="true"><span class="name">長さ・配信日</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="box-body stack">
             <label class="fieldlabel">長さ
               <select id="len">
@@ -148,6 +148,6 @@
   </footer>
 
   <script src="data/archives.js"></script>
-  <script src="app.js?v=20261205b"></script>
+  <script src="app.js?v=20261205c"></script>
 </body>
 </html>

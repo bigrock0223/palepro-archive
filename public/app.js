@@ -253,8 +253,43 @@
     for (const el of document.querySelectorAll('#costumes input')) el.checked = state.costumes.includes(el.value);
     for (const el of document.querySelectorAll('#types input')) el.checked = state.type === el.value;
     for (const el of document.querySelectorAll('#units .chip')) el.setAttribute('aria-pressed', state.units.includes(el.dataset.unit));
+    renderBoxHeads();
     writeUrl(push);
   }
+
+  // ---- 絞り込み欄の各見出しの開閉（閉じた欄はブラウザに覚える。最初はすべて開いた状態）----
+  const LS_BOX = 'palepro-search-collapsed';
+  let collapsed = new Set();
+  try { collapsed = new Set(JSON.parse(localStorage.getItem(LS_BOX) || '[]')); } catch { /* 保存できない環境でも動かす */ }
+  // 欄ごとに、選んでいる条件の数（閉じているときだけ見出しに出す）
+  const boxSelected = () => ({
+    type: state.type ? 1 : 0,
+    member: state.members.length + [state.memberAnd, state.memberOnly, state.ownerOnly].filter(Boolean).length,
+    unit: state.units.length,
+    genre: state.genres.length + (state.genreAnd ? 1 : 0),
+    costume: state.costumes.length,
+    date: (state.len ? 1 : 0) + (state.from || state.to ? 1 : 0),
+  });
+  function renderBoxHeads() {
+    const n = boxSelected();
+    for (const h of document.querySelectorAll('.box-head[data-box]')) {
+      const key = h.dataset.box;
+      const closed = collapsed.has(key);
+      h.closest('.box').classList.toggle('collapsed', closed);
+      h.setAttribute('aria-expanded', !closed);
+      const sel = h.querySelector('.sel');
+      sel.hidden = !(closed && n[key]);
+      sel.textContent = n[key] || '';
+      sel.title = n[key] ? `${n[key]}個の条件を選択中` : '';
+    }
+  }
+  $('filters').addEventListener('click', (e) => {
+    const h = e.target.closest('.box-head[data-box]'); if (!h) return;
+    const key = h.dataset.box;
+    if (collapsed.has(key)) collapsed.delete(key); else collapsed.add(key);
+    try { localStorage.setItem(LS_BOX, JSON.stringify([...collapsed])); } catch { /* 無視 */ }
+    renderBoxHeads();
+  });
 
   function syncInputs() {
     $('q').value = state.q; $('genreAnd').checked = state.genreAnd;
