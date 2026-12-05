@@ -5,6 +5,7 @@
   --muted: #7a7480;
   --line: #e8e3dd;
   --accent: #6b5bd2;
+  --accent-soft: #efeafd; /* 選択中の行・検索サイトの条件の帯の地 */
   --radius: 12px;
   font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
 }

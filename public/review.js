@@ -259,6 +259,73 @@
     const has = value === NO_GENRE ? !cur.g.some((g) => list.includes(g)) : cur.g.includes(value);
     return mode === 'out' ? !has : has;
   }
+  // ---- 検索サイトの条件 ----
+  // 検索サイトの URL の「?」から後ろ（例：?member=clara&genre=歌枠）を review.html に付けて開くと、同じ条件で絞り込む
+  // （「検索サイトの条件を使う」ボタンで URL を貼り付けても同じ）。判定は確認モードの今の状態（保存待ちの修正も含む）で行う
+  const SEARCH_KEYS = ['q', 'member', 'mand', 'monly', 'owner', 'unit', 'genre', 'and', 'costume', 'from', 'to', 'len', 'type', 'sort', 'view', 'page'];
+  const LEN_LABEL = { '0-3600': '1時間未満', '3600-7200': '1〜2時間', '7200-10800': '2〜3時間', '10800-': '3時間以上' };
+  const SORT_LABEL = { new: '新しい順', old: '古い順', long: '長い順', short: '短い順' };
+  function parseSearch(qs) {
+    const p = new URLSearchParams(qs);
+    if (![...p.keys()].some((k) => SEARCH_KEYS.includes(k))) return null;
+    const list = (k) => (p.get(k) || '').split(',').map((x) => x.trim()).filter(Boolean);
+    return {
+      q: p.get('q') || '', members: list('member'), mand: p.get('mand') === '1', monly: p.get('monly') === '1', owner: p.get('owner') === '1',
+      units: list('unit'), genres: list('genre'), and: p.get('and') === '1', costumes: list('costume'),
+      from: p.get('from') || '', to: p.get('to') || '', len: LEN_LABEL[p.get('len')] ? p.get('len') : '',
+      type: TYPE_LABEL[p.get('type')] ? p.get('type') : '', sort: SORT_LABEL[p.get('sort')] ? p.get('sort') : 'new',
+      view: p.get('view') === 'card' ? 'card' : '', page: Math.max(1, parseInt(p.get('page'), 10) || 1),
+    };
+  }
+  let S = parseSearch(location.search);
+  const dayOf = (s) => { const j = new Date(Date.parse(s) + JST); return `${j.getUTCFullYear()}-${pad(j.getUTCMonth() + 1)}-${pad(j.getUTCDate())}`; };
+  // 名前を変えた・削除したジャンル、衣装に移したジャンルを今の状態に合わせる（検索サイトと同じ読み替え）
+  function searchGenres(cl) {
+    const m = curMap();
+    let g = mapList(m, S.genres), c = mapList(m, S.costumes);
+    c = [...new Set([...c, ...g.filter((x) => cl.includes(x))])];
+    g = g.filter((x) => !cl.includes(x));
+    return { g, c };
+  }
+  // 検索サイトの filter() と同じ判定
+  function matchSearch(v, cur, ctx) {
+    if (ctx.words.length) { const t = norm(v.t); if (!ctx.words.every((w) => t.includes(w))) return false; }
+    if (S.members.length) {
+      const has = (k) => (k === 'official' || S.owner ? v.c === k : cur.p.includes(k));
+      const people = S.members.filter((k) => k !== 'official');
+      if (S.monly && !S.owner && people.length) {
+        if (cur.p.length !== people.length || !people.every((k) => cur.p.includes(k))) return false;
+        if (S.members.includes('official') && v.c !== 'official') return false;
+      } else if (!(S.mand && !S.owner ? S.members.every(has) : S.members.some(has))) return false;
+    }
+    if (S.units.length && !S.units.some((u) => cur.u.includes(u))) return false;
+    if (ctx.g.length) {
+      const gs = cur.g.filter((x) => !ctx.cl.includes(x));
+      const all = gs.length ? gs : [FALLBACK];
+      if (!(S.and ? ctx.g.every((x) => all.includes(x)) : ctx.g.some((x) => all.includes(x)))) return false;
+    }
+    if (ctx.c.length && !ctx.c.some((x) => cur.g.includes(x))) return false;
+    if (S.from || S.to) { const d = dayOf(v.s); if ((S.from && d < S.from) || (S.to && d > S.to)) return false; }
+    if (S.len) { const [a, b] = S.len.split('-').map((x) => (x === '' ? Infinity : Number(x))); if (!(v.d >= a && v.d < b)) return false; }
+    if (S.type && cur.ty !== S.type) return false;
+    return true;
+  }
+  function describeSearch() {
+    const nm = (k) => (k === 'official' ? '公式' : chMap[k] ? shortName(chMap[k]) : k);
+    const { g, c } = searchGenres(costumeList());
+    const parts = [];
+    if (S.q) parts.push(`キーワード「${S.q}」`);
+    if (S.members.length) parts.push(`メンバー ${S.members.map(nm).join('・')}${S.owner ? '（チャンネルのみ）' : S.monly ? '（だけが出演）' : S.mand && S.members.length > 1 ? '（全員出演）' : ''}`);
+    if (S.units.length) parts.push(`ユニット ${S.units.join('・')}`);
+    if (g.length) parts.push(`ジャンル ${g.join('・')}${S.and && g.length > 1 ? '（すべて含む）' : ''}`);
+    if (c.length) parts.push(`衣装 ${c.join('・')}`);
+    if (S.type) parts.push(`種類 ${TYPE_LABEL[S.type]}`);
+    if (S.len) parts.push(`長さ ${LEN_LABEL[S.len]}`);
+    if (S.from || S.to) parts.push(`配信日 ${S.from || ''}〜${S.to || ''}`);
+    parts.push(SORT_LABEL[S.sort]);
+    return parts.join(' ／ ');
+  }
+
   let queue = [];   // [{ id, rep }]
   let pos = 0;
   let lastState = null; // 「前の動画と同じ」用
@@ -266,6 +333,7 @@
   function buildQueue(keepId) {
     const q = norm(F.q).split(/\s+/).filter(Boolean);
     const gl = genreList(), cl = costumeList();
+    const sctx = S ? { words: norm(S.q).split(/\s+/).filter(Boolean), cl, ...searchGenres(cl) } : null;
     const list = D.videos.filter((v) => {
       const done = isReviewed(v.id);
       if (F.scope === 'todo' && done) return false;
@@ -281,8 +349,16 @@
         if (F.unit && !cur.u.includes(F.unit)) return false;
       }
       if (q.length) { const t = norm(v.t); if (!q.every((w) => t.includes(w))) return false; }
+      if (sctx && !matchSearch(v, currentOf(v.id), sctx)) return false;
       return true;
     });
+    if (S) {
+      // 検索サイトの条件のときは、検索サイトと同じ並び順（シリーズの代表を先に、は使わない）
+      const cmp = { new: (a, b) => b.s.localeCompare(a.s), old: (a, b) => a.s.localeCompare(b.s), long: (a, b) => b.d - a.d, short: (a, b) => a.d - b.d }[S.sort];
+      queue = list.slice().sort(cmp).map((v) => ({ id: v.id, rep: false }));
+      pos = keepId ? Math.max(0, queue.findIndex((x) => x.id === keepId)) : 0;
+      return;
+    }
     const weight = (id) => infoOf(id)[0].reduce((n, r) => n + (REASONS[r] ? REASONS[r][1] : 0), 0);
     const chOrder = Object.fromEntries(D.channels.map((c, i) => [c.key, i]));
     const sorted = list.slice().sort((a, b) => weight(b.id) - weight(a.id) || chOrder[a.c] - chOrder[b.c]
@@ -406,14 +482,14 @@
       <button type="button" class="rv-btn primary" id="seriesApplyBtn" ${todo.length ? '' : 'disabled'}>未確認の${todo.length}件にも同じジャンル・ユニットを付けてOK</button>
       <button type="button" class="rv-btn" id="seriesListBtn">一覧を見る</button>`;
   }
-  function toggleDraft(kind, key) {
-    if (kind === 'type') draft.ty = key;
+  function toggleIn(d, kind, key) {
+    if (kind === 'type') d.ty = key;
     else {
       const f = { genre: 'g', cast: 'p', unit: 'u' }[kind];
-      draft[f] = draft[f].includes(key) ? draft[f].filter((x) => x !== key) : [...draft[f], key];
+      d[f] = d[f].includes(key) ? d[f].filter((x) => x !== key) : [...d[f], key];
     }
-    renderEdit();
   }
+  function toggleDraft(kind, key) { toggleIn(draft, kind, key); renderEdit(); }
   function confirmCurrent(extra = {}) {
     const item = queue[pos];
     if (!item) return;
@@ -473,6 +549,23 @@
   let gridPage = 1;
   const selected = new Set();
   const bulk = { g: {}, p: {}, u: {}, ty: '' }; // 値: 'add' / 'remove'
+  // 表示のしかた（リスト／カード）。ブラウザに覚える。最初はリスト
+  let gridMode = lsGet('palepro-review-gridmode', 'list') === 'card' ? 'card' : 'list';
+  // 一覧の中で開いている編集欄（1件だけ）。{ id, draft }
+  let gEdit = null;
+  function edHtml(id, d) {
+    const b = baseOf(id);
+    const row = (label, html) => `<div class="rv-edrow"><h3>${label}</h3><div class="rv-chips">${html}</div></div>`;
+    const cl = costumeList();
+    return `<div class="rv-ed">
+      ${row('種類', ['live', 'video', 'short'].map((t) => chip('type', t, TYPE_LABEL[t], d.ty === t, d.ty === t && b.ty !== t)).join(''))}
+      ${row('ジャンル', genreList().map((g) => chip('genre', g, g, d.g.includes(g), d.g.includes(g) !== b.g.includes(g))).join(''))}
+      ${cl.length ? row('衣装', cl.map((g) => chip('genre', g, g, d.g.includes(g), d.g.includes(g) !== b.g.includes(g))).join('')) : ''}
+      ${row('出演者', memberKeys.map((k) => chip('cast', k, shortName(chMap[k]), d.p.includes(k), d.p.includes(k) !== b.p.includes(k), chStyle(chMap[k]))).join(''))}
+      ${row('ユニット', units.map((u) => chip('unit', u, u, d.u.includes(u), d.u.includes(u) !== b.u.includes(u))).join(''))}
+      <div class="rv-edfoot"><button type="button" class="rv-btn" data-ed="reset">修正前に戻す</button><button type="button" class="rv-btn" data-ed="cancel">やめる</button><button type="button" class="rv-btn primary" data-ed="ok">決定（確認済みにする）</button></div>
+    </div>`;
+  }
   function renderGrid() {
     const total = queue.length;
     $('emptyMsg').hidden = total > 0;
@@ -481,11 +574,18 @@
     const pages = Math.max(1, Math.ceil(total / PAGE));
     gridPage = Math.min(gridPage, pages);
     const items = queue.slice((gridPage - 1) * PAGE, gridPage * PAGE);
+    const cl = costumeList();
+    $('gridList').className = `rv-grid ${gridMode}`;
+    for (const b of document.querySelectorAll('#gridMode [data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === gridMode));
     $('gridList').innerHTML = items.map(({ id }) => {
       const v = byId.get(id); const c = currentOf(id); const ch = chMap[v.c] || { name: v.c };
-      const tags = [...c.g.map((g) => `<span>${esc(g)}</span>`), ...c.p.map((k) => `<span class="c">${esc(shortName(chMap[k]))}</span>`), ...c.u.map((u) => `<span class="u">${esc(u)}</span>`)].join('');
-      return `<li class="rv-card${selected.has(id) ? ' sel' : ''}" data-id="${esc(id)}"><input type="checkbox" ${selected.has(id) ? 'checked' : ''} aria-label="選択">
-        ${thumbHtml(v)}<div class="body"><div class="t">${esc(v.t)}</div><div class="m">${esc(ch.name)}・${fmtDate(v.s).slice(0, 10)}・${TYPE_LABEL[c.ty]}${isReviewed(id) ? '・✔確認済み' : ''}</div><div class="tags">${tags || '<span>ジャンルなし</span>'}</div></div></li>`;
+      const tags = [...c.g.filter((g) => !cl.includes(g)).map((g) => `<span>${esc(g)}</span>`), ...c.g.filter((g) => cl.includes(g)).map((g) => `<span>衣装:${esc(g)}</span>`),
+        ...c.p.map((k) => `<span class="c" style="${chStyle(chMap[k])}"><i class="dot"></i>${esc(shortName(chMap[k]))}</span>`), ...c.u.map((u) => `<span class="u">${esc(u)}</span>`)].join('');
+      const editing = gEdit && gEdit.id === id;
+      return `<li class="rv-card${selected.has(id) ? ' sel' : ''}${editing ? ' editing' : ''}" data-id="${esc(id)}"><input type="checkbox" ${selected.has(id) ? 'checked' : ''} aria-label="選択">
+        ${thumbHtml(v)}<div class="body"><div class="t">${esc(v.t)}</div><div class="m">${esc(ch.name)}・${fmtDate(v.s).slice(0, 10)}・${TYPE_LABEL[c.ty]}・${fmtDur(v.d)}${isReviewed(id) ? '・<span class="ok">✔確認済み</span>' : ''}</div><div class="tags">${tags || '<span>ジャンルなし</span>'}</div></div>
+        <div class="side"><button type="button" class="rv-btn sm" data-fix aria-expanded="${editing}">${editing ? '閉じる' : '直す'}</button></div>
+        ${editing ? edHtml(id, gEdit.draft) : ''}</li>`;
     }).join('');
     $('gridCount').textContent = `${total.toLocaleString()}件中 ${((gridPage - 1) * PAGE + 1).toLocaleString()}〜${Math.min(gridPage * PAGE, total).toLocaleString()}件目 ／ 選択 ${selected.size}件`;
     $('selectPage').checked = items.length > 0 && items.every(({ id }) => selected.has(id));
@@ -767,6 +867,7 @@
       if (JSON.stringify(remote.data.videos[id] ?? null) === JSON.stringify(e)) delete pending.videos[id]; else pending.videos[id] = e;
     }
     persistPending();
+    gEdit = null;
     const firstId = u.prev ? Object.keys(u.prev)[0] : queue[pos]?.id;
     buildQueue(firstId);
     render();
@@ -786,6 +887,7 @@
   }
   function render() {
     fillTagFilters();
+    renderSearchBar();
     $('singleView').hidden = F.view !== 'single';
     $('gridView').hidden = F.view !== 'grid';
     if (F.view === 'single') renderSingle(); else renderGrid();
@@ -817,9 +919,78 @@
     const li = e.target.closest('.rv-card');
     if (!li || e.target.closest('a')) return;
     const id = li.dataset.id;
+    // 「直す」：その行の下に編集欄を開く（もう一度押すと閉じる）
+    if (e.target.closest('[data-fix]')) { gEdit = gEdit && gEdit.id === id ? null : { id, draft: currentOf(id) }; renderGrid(); return; }
+    if (e.target.closest('.rv-ed')) {
+      if (!gEdit || gEdit.id !== id) return;
+      const c = e.target.closest('.rv-chip[data-kind]');
+      if (c) { toggleIn(gEdit.draft, c.dataset.kind, c.dataset.key); li.querySelector('.rv-ed').outerHTML = edHtml(id, gEdit.draft); return; }
+      const act = e.target.closest('[data-ed]')?.dataset.ed;
+      if (act === 'reset') { const b = baseOf(id); gEdit.draft = { ty: b.ty, g: [...b.g], p: [...b.p], u: [...b.u] }; li.querySelector('.rv-ed').outerHTML = edHtml(id, gEdit.draft); }
+      if (act === 'cancel') { gEdit = null; renderGrid(); }
+      if (act === 'ok') {
+        // 直した動画は確認済みにする。一覧からは消さずに残す（次に絞り込みを変えたときに並び直す）
+        commitEntries({ [id]: makeEntry(id, gEdit.draft, today()) }, '一覧で直す');
+        countToday(1);
+        gEdit = null;
+        render();
+      }
+      return;
+    }
     if (selected.has(id)) selected.delete(id); else selected.add(id);
     renderGrid();
   });
+  $('gridMode').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]');
+    if (!b || b.dataset.mode === gridMode) return;
+    gridMode = b.dataset.mode; lsSet('palepro-review-gridmode', gridMode);
+    renderGrid();
+  });
+  // 検索サイトの条件
+  function applySearch(next) {
+    S = next;
+    try { history.replaceState(null, '', S ? `?${new URLSearchParams(pickSearch(location.search)).toString()}` : location.pathname); } catch { /* 無視 */ }
+    selected.clear(); gEdit = null; gridPage = 1; buildQueue(); render();
+  }
+  function pickSearch(qs) { const p = new URLSearchParams(qs); return [...p].filter(([k]) => SEARCH_KEYS.includes(k)); }
+  function renderSearchBar() {
+    $('searchBar').hidden = !S;
+    if (S) $('searchText').textContent = describeSearch();
+  }
+  $('searchClear').onclick = () => applySearch(null);
+  $('searchBtn').onclick = () => {
+    openModal(`<h2>検索サイトの条件を使う</h2>
+      <div class="rv-form">
+        <p class="rv-hint">検索サイトで絞り込んだあと、ブラウザの上の URL（アドレス）をコピーして貼り付けてください。同じ条件・同じ並び順の動画が、確認済みのものも含めて一覧で並びます。</p>
+        <label>検索サイトの URL<input type="text" id="srUrl" placeholder="https://…/palepro-archive/?member=clara&amp;genre=歌枠"></label>
+        <div class="rv-err" id="srErr"></div>
+        <div class="row"><button type="button" class="rv-btn" data-close>やめる</button><button type="button" class="rv-btn primary" id="srGo">この条件で絞り込む</button></div>
+      </div>`);
+    $('srUrl').focus();
+    const go = () => {
+      const raw = $('srUrl').value.trim();
+      const i = raw.indexOf('?');
+      const qs = i >= 0 ? raw.slice(i) : '';
+      const next = qs ? parseSearch(qs) : null;
+      if (!next) { $('srErr').textContent = '条件が見つかりません。検索サイトで条件を選んでから、URL をコピーしてください。'; return; }
+      closeModal();
+      startSearch(next, qs);
+    };
+    $('srGo').onclick = go;
+    $('srUrl').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+  };
+  // 検索サイトの条件で開いたときは「一覧で一括」「すべて」にし、検索サイトのページ番号・表示（カード）も引き継ぐ
+  function startSearch(next, qs) {
+    if (qs !== undefined) { try { history.replaceState(null, '', `?${new URLSearchParams(pickSearch(qs)).toString()}`); } catch { /* 無視 */ } }
+    S = next;
+    F.view = 'grid'; $('fView').value = 'grid';
+    F.scope = 'all'; $('fScope').value = 'all';
+    if (S.view) gridMode = S.view;
+    selected.clear(); gEdit = null;
+    buildQueue();
+    gridPage = S.page;
+    render();
+  }
   $('selectPage').addEventListener('change', (e) => {
     const items = queue.slice((gridPage - 1) * PAGE, gridPage * PAGE);
     for (const { id } of items) { if (e.target.checked) selected.add(id); else selected.delete(id); }
@@ -842,7 +1013,7 @@
 
   const bindFilter = (id, key, conv = (x) => x) => $(id).addEventListener('change', (e) => {
     F[key] = conv(e.target.type === 'checkbox' ? e.target.checked : e.target.value);
-    selected.clear(); gridPage = 1; buildQueue(); render();
+    selected.clear(); gEdit = null; gridPage = 1; buildQueue(); render();
   });
   bindFilter('fView', 'view');
   bindFilter('fChannel', 'channel');
@@ -864,6 +1035,7 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if (e.target.matches('input, select, textarea')) return;
+    if (e.key === 'Escape' && gEdit) { gEdit = null; renderGrid(); return; }
     if (F.view !== 'single') return;
     if (e.key === 'Enter') { e.preventDefault(); confirmCurrent(); }
     else if (e.key === 'ArrowRight') $('skipBtn').click();
@@ -880,8 +1052,7 @@
     else if (config) {
       try { await loadRemote(); } catch (e) { statusMsg = e.message; }
     }
-    buildQueue();
-    render();
+    if (S) startSearch(S); else { buildQueue(); render(); }
     if (!config) openSettings();
   })();
 })();

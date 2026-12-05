@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>確認モード | パレプロ アーカイブ検索</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="review.css?v=20261205f">
+  <link rel="stylesheet" href="style.css?v=20261206a">
+  <link rel="stylesheet" href="review.css?v=20261206a">
 </head>
 <body class="review">
   <header class="rv-header">
@@ -66,6 +66,12 @@
     <label class="chk"><input type="checkbox" id="fSeriesFirst" checked> シリーズの代表を先に</label>
     <input type="search" id="fQuery" placeholder="タイトルで絞り込み">
     <button type="button" id="findBtn" class="rv-btn ghost">キーワードで探して付ける</button>
+    <button type="button" id="searchBtn" class="rv-btn ghost">検索サイトの条件を使う</button>
+  </div>
+
+  <div id="searchBar" class="rv-searchbar" hidden>
+    <span class="lbl">検索サイトの条件</span><span id="searchText"></span>
+    <button type="button" id="searchClear" class="rv-btn sm">条件を外す</button>
   </div>
 
   <main id="singleView" class="rv-main">
@@ -90,6 +96,7 @@
       <div class="rv-gridbar">
         <label class="chk"><input type="checkbox" id="selectPage"> このページをすべて選択</label>
         <span id="gridCount"></span>
+        <span class="rv-seg" id="gridMode" role="group" aria-label="表示のしかた"><button type="button" data-mode="list" aria-pressed="true">リスト</button><button type="button" data-mode="card" aria-pressed="false">カード</button></span>
         <nav class="pager" id="gridPager"></nav>
       </div>
       <ul class="rv-grid" id="gridList"></ul>
@@ -116,6 +123,6 @@
   <script src="data/archives.js"></script>
   <script src="data/review-data.js"></script>
   <!-- ?v= は変更のたびに日付を変える（ブラウザに古いファイルを使わせないため） -->
-  <script src="review.js?v=20261205f"></script>
+  <script src="review.js?v=20261206a"></script>
 </body>
 </html>

@@ -143,7 +143,7 @@ body.review { padding-bottom: 40px; }
   .rv-filters .rv-pair select.mode { width: auto; flex: none; }
   .rv-filters .rv-pair select:not(.mode) { flex: 1; min-width: 0; }
   .rv-filters label.chk { grid-column: 1 / -1; padding-bottom: 0; }
-  .rv-filters input[type=search], #findBtn { grid-column: 1 / -1; }
+  .rv-filters input[type=search], #findBtn, #searchBtn { grid-column: 1 / -1; }
   .rv-progress .bar { width: 80px; }
 }
 
@@ -168,3 +168,52 @@ body.review { padding-bottom: 40px; }
 .rv-changes { max-height: 20vh; }
 .rv-changes li { align-items: center; }
 .rv-changes .nm { flex: 1; }
+
+/* 検索サイトの条件（帯） */
+.rv-searchbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 20px; background: var(--accent-soft); border-bottom: 1px solid var(--line); font-size: 12px; }
+.rv-searchbar[hidden] { display: none; }
+.rv-searchbar .lbl { font-weight: 600; }
+
+/* 一覧の表示切り替え（リスト／カード） */
+.rv-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.rv-seg button { border: 0; background: transparent; padding: 4px 12px; min-height: 32px; font-size: 12px; cursor: pointer; color: var(--ink); }
+.rv-seg button + button { border-left: 1px solid var(--line); }
+.rv-seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.rv-seg button:hover:not([aria-pressed="true"]) { color: var(--accent); }
+
+/* 一覧の共通部品 */
+.rv-card .m .ok { color: var(--ink); }
+.rv-card .tags span { font-size: 11px; padding: 0 4px; display: inline-flex; align-items: center; gap: 4px; }
+.rv-card .tags .dot { width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; background: var(--g, var(--c)); border: 2px solid var(--r, transparent); }
+.rv-grid.card .rv-card .side { padding: 0 8px 8px; }
+
+/* リスト：1行1件（チェック・サムネイル・タイトルとタグ・直す） */
+.rv-grid.list { grid-template-columns: 1fr; gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.rv-grid.list .rv-card { display: grid; grid-template-columns: 20px 128px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; overflow: visible; }
+.rv-grid.list .rv-card:last-child { border-bottom: 0; }
+.rv-grid.list .rv-card input { position: static; width: 16px; height: 16px; margin: 4px 0 0; }
+.rv-grid.list .rv-card .rv-thumb { border-radius: 4px; }
+.rv-grid.list .rv-card .body { padding: 0; }
+.rv-grid.list .rv-card .t { font-size: 13.5px; line-height: 1.45; max-height: 2.9em; }
+.rv-grid.list .rv-card.sel { background: var(--accent-soft); box-shadow: none; }
+
+/* 行の下に開く編集欄 */
+.rv-card.editing { cursor: default; background: var(--bg); }
+.rv-grid.list .rv-card.editing { background: var(--bg); }
+.rv-grid.card .rv-card.editing { grid-column: 1 / -1; display: grid; grid-template-columns: 240px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 8px; }
+.rv-grid.card .rv-card.editing input { top: 16px; left: 16px; }
+.rv-grid.card .rv-card.editing .rv-thumb { border-radius: 4px; }
+.rv-grid.card .rv-card.editing .side { padding: 0; }
+.rv-ed { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: default; }
+.rv-edrow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: start; }
+.rv-edrow h3 { margin: 8px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.rv-edfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+@media (max-width: 700px) {
+  .rv-searchbar { padding: 8px 12px; }
+  .rv-grid.list .rv-card { grid-template-columns: 16px 96px minmax(0, 1fr); gap: 8px; padding: 8px; }
+  .rv-grid.list .rv-card .side { grid-column: 3; }
+  .rv-grid.card .rv-card.editing { grid-template-columns: 1fr; }
+  .rv-edrow { grid-template-columns: 1fr; gap: 4px; }
+  .rv-edrow h3 { margin: 0; }
+}
