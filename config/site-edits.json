@@ -34,7 +34,8 @@
     {"name":"クリスマス","keywords":[],"added":"2026-12-05"},
     {"name":"Live2D","keywords":[],"added":"2026-12-05"},
     {"name":"圧","keywords":[],"added":"2026-12-05"},
-    {"name":"雑学","keywords":[],"added":"2026-12-05"}
+    {"name":"雑学","keywords":[],"added":"2026-12-05"},
+    {"name":"レポ","keywords":[],"added":"2026-12-05"}
   ],
   "videos": {
     "__0ibLAOedg": {"genres":["ライブ","雑談","公式配信","パレプロEX"]},
@@ -881,7 +882,7 @@
     "AMwbjNl21Ts": {"genres":["雑談","マシュマロ"]},
     "AN0xqfXmZKo": {"reviewed":"2026-12-01","genres":["ゲーム","コラボ"]},
     "AnO_NIUUCKo": {"genres":["雑談","スパチャ読み"]},
-    "AnRoOIwLFKw": {"genres":["公式配信","パレプロEX"]},
+    "AnRoOIwLFKw": {"reviewed":"2026-12-05","genres":["公式配信","パレプロEX","学生服","3D","企画"],"cast":["ロナ","カナメ","アユム"]},
     "Anxx7nam5QA": {"reviewed":"2026-12-01"},
     "AOdOHOgzgnk": {"reviewed":"2026-11-24","cast":["カナメ","クララ","コトハ","キョウカ","アユム"]},
     "Aof-xi_2How": {"reviewed":"2026-11-24","genres":["ゲーム","コラボ"]},
@@ -1955,7 +1956,7 @@
     "IY-j6paccTs": {"genres":["歌ってみた","雑談","振り返り"]},
     "iYyaLc_JJao": {"reviewed":"2026-11-23","genres":["ゲーム","コラボ"]},
     "iZdRf0U9QB4": {"reviewed":"2026-12-02"},
-    "iZkr6OZ8gOE": {"genres":["公式配信","パレプロEX"]},
+    "iZkr6OZ8gOE": {"reviewed":"2026-12-05","genres":["公式配信","パレプロEX","3D","企画","学生服"],"cast":["クララ","コトハ","ハノン","まはろ"]},
     "J_k2cU64Yb8": {"genres":["歌枠","練習"]},
     "j_r2k5O-QKM": {"genres":["誕生日","記念","お知らせ","お披露目"]},
     "j0LiRlco5W0": {"reviewed":"2026-12-05","genres":["Live2D"]},
@@ -3870,7 +3871,7 @@
     "X87dyBiOMdI": {"genres":["ゲーム","練習"]},
     "X8fVJ9kvIxA": {"reviewed":"2026-12-02"},
     "X8GqsMyeLAo": {"genres":["歌枠","公式配信","ミッション"]},
-    "x9-QjuBMGec": {"genres":["公式配信","パレプロEX","メイド"]},
+    "x9-QjuBMGec": {"reviewed":"2026-12-05","genres":["公式配信","パレプロEX","メイド","3D","企画"],"cast":["クララ","コトハ","キョウカ","まはろ"]},
     "x94c_OS3MYw": {"genres":["雑談","振り返り"]},
     "X9JC6rpqTcg": {"genres":["企画","クリスマス"]},
     "X9JyuxSwKMQ": {"genres":["歌枠","コラボ","ミッション"]},
