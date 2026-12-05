@@ -394,7 +394,5 @@
     $('updated').textContent = `最終更新 ${t}（${num(videos.length)}件）`;
     $('updatedFoot').textContent = `最終更新 ${t}（${num(videos.length)}件）`;
   }
-  // 確認モードの鍵を登録したブラウザだけ、フッターに確認モードへのリンクを出す
-  try { if (localStorage.getItem('palepro-review-config')) $('reviewLink').hidden = false; } catch { /* */ }
   readUrl(); syncInputs(); renderChoices(); render();
 })();

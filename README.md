@@ -113,7 +113,7 @@ python tools/export_xlsx.py public/data/archives.js ../palepro-backup/パレプ�
 ## 確認モード（review.html）
 
 自動判定や土台の結果を、サイト上で1件ずつ（または一覧でまとめて）確認・修正する画面です。
-`https://<ユーザー名>.github.io/palepro-archive/review.html` で開きます（鍵を登録したブラウザでは、検索サイトのフッターにもリンクが出ます）。
+`https://<ユーザー名>.github.io/palepro-archive/review.html` で開きます（検索サイトにはリンクを置いていないので、URL を直接開く。ブックマーク推奨）。
 
 ### 最初の準備：鍵（アクセストークン）を作る
 
