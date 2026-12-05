@@ -129,13 +129,19 @@ async function loadSiteEdits() {
 // 出演者・ユニットの自動判定（config/cast.json）
 // カタカナとひらがなは区別する（「ことはない」→コトハ のような誤判定を防ぐため）
 const castNorm = (s = '') => s.normalize('NFKC').toLowerCase();
-async function loadCastRules(channels) {
+export async function loadCastRules(channels) {
   const file = path.join(ROOT, 'config/cast.json');
   if (!existsSync(file)) return null;
   const c = JSON.parse(await readFile(file, 'utf8'));
-  const shortName = (key) => (channels.find((ch) => ch.key === key)?.name || key).replace(/^(暁月|七海|常磐|藤宮|江波|鬼多見|香鳴|夏渚)/, '');
-  const members = Object.entries(c.members).map(([key, m]) => ({
-    key, debut: m.debut || '0000',
+  // 「_」で始まるキーは説明書きなので飛ばす
+  const entries = Object.entries(c.members).filter(([key, m]) => !key.startsWith('_') && m && typeof m === 'object');
+  const fullName = (key) => channels.find((ch) => ch.key === key)?.name || c.members[key]?.name || key;
+  const shortName = (key) => fullName(key).replace(SURNAME, '');
+  // 卒業メンバー（チャンネルなし。検索サイトでは「卒業メンバー」として表示）
+  const graduates = entries.filter(([key]) => !channels.some((ch) => ch.key === key))
+    .map(([key, m]) => ({ key, name: m.name || key, color: m.color || '#9e9e9e', from: m.debut || '', to: m.graduated || '' }));
+  const members = entries.map(([key, m]) => ({
+    key, debut: m.debut || '0000', graduated: m.graduated || '9999',
     names: (m.names || []).map(castNorm),
     aliases: (m.aliases || []).map(castNorm),
     excludes: (m.excludes || []).map(castNorm),
@@ -146,10 +152,14 @@ async function loadCastRules(channels) {
   // Excelの「出演:クララ」の表記 ⇔ メンバーキー
   const nameOf = Object.fromEntries(members.map((m) => [m.key, shortName(m.key)]));
   const keyOf = Object.fromEntries(Object.entries(nameOf).map(([k, n]) => [n, k]));
-  return { members, units, combos, all, nameOf, keyOf };
+  return { members, units, combos, all, nameOf, keyOf, graduates };
 }
-function detectCast(rules, v) {
+const SURNAME = /^(暁月|七海|常磐|藤宮|江波|鬼多見|香鳴|夏渚|遠坂|神菜|雨ヶ崎)/;
+export function detectCast(rules, v) {
   const t = castNorm(v.title);
+  const day = new Date(Date.parse(v.startAt) + 9 * 3600e3).toISOString().slice(0, 10);
+  // 在籍中か（全員回・ユニットで使う。卒業メンバーは debut〜graduated の間だけ）
+  const inPeriod = Object.fromEntries(rules.members.map((m) => [m.key, m.debut <= day && day <= m.graduated]));
   const p = new Set();
   const strong = new Set(); // 名前（フルネーム・名字・名前）で見つかったメンバー
   const u = [];
@@ -161,11 +171,11 @@ function detectCast(rules, v) {
     if (m.names.some((k) => s.includes(k))) { p.add(m.key); strong.add(m.key); }
     else if (m.aliases.some((k) => s.includes(k))) { p.add(m.key); weak = true; } // 愛称だけで判定
   }
-  for (const un of rules.units) if (un.kws.some((k) => t.includes(k))) { u.push(un.name); un.members.forEach((k) => p.add(k)); }
+  // ユニット名 → メンバー全員（卒業メンバーは在籍中の動画だけ）
+  for (const un of rules.units) if (un.kws.some((k) => t.includes(k))) { u.push(un.name); un.members.forEach((k) => { if (inPeriod[k] || !rules.graduates.some((g) => g.key === k)) p.add(k); }); }
   for (const co of rules.combos) if (co.kws.some((k) => t.includes(k))) co.members.forEach((k) => { if (!strong.has(k)) weak = true; p.add(k); });
   if (rules.all && (!rules.all.channels || rules.all.channels.includes(v.channel)) && rules.all.kws.some((k) => t.includes(k))) {
-    const day = new Date(Date.parse(v.startAt) + 9 * 3600e3).toISOString().slice(0, 10);
-    for (const m of rules.members) if (m.debut <= day) p.add(m.key);
+    for (const m of rules.members) if (inPeriod[m.key]) p.add(m.key);
     all = true;
   }
   const order = rules.members.map((m) => m.key);
@@ -285,6 +295,7 @@ async function main() {
     channels: channels.map(({ key, name, color, gradient, ring }) => ({ key, name, color, ...(gradient ? { gradient } : {}), ...(ring ? { ring } : {}) })),
     genres: genreOrder,
     units: castRules ? castRules.units.map((x) => x.name) : [],
+    graduates: castRules ? castRules.graduates : [],
     videos,
   };
   await mkdir(path.join(ROOT, 'public/data'), { recursive: true });
@@ -314,4 +325,5 @@ async function main() {
   console.log(`public/data/archives.js を生成（${videos.length} 件${excel.listed.size ? `、うちExcel未登録の新着 ${notInExcel} 件` : ''}）`);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+// 直接実行したときだけ動かす（ほかのスクリプトから detectCast などを使えるように）
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => { console.error(e); process.exit(1); });

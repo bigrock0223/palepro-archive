@@ -8,14 +8,18 @@
     "kyouka": { "debut": "2020-02-07", "names": ["江波キョウカ", "江波", "キョウカ"], "aliases": ["キョウカちゃん", "きょんち", "江波ちゃん", "ぴよ"] },
     "ayumu":  { "debut": "2020-06-15", "names": ["鬼多見アユム", "鬼多見", "アユム"], "aliases": ["アユムちゃん", "あゆゆ"] },
     "hanon":  { "debut": "2020-10-01", "names": ["香鳴ハノン", "香鳴", "ハノン"], "aliases": ["ハノンちゃん", "はのは", "なっとう"] },
-    "mahalo": { "debut": "2024-05-11", "names": ["夏渚まはろ", "夏渚", "まはろ"], "aliases": ["まはろん", "隊長"] }
+    "mahalo": { "debut": "2024-05-11", "names": ["夏渚まはろ", "夏渚", "まはろ"], "aliases": ["まはろん", "隊長"] },
+    "_卒業": "以下は卒業メンバー（チャンネルは取り込まず、出演者としてだけ付ける）。name・color は検索サイトの表示用。graduated（卒業日）を書くと、全員回・ユニットの判定は debut〜graduated の間だけ。名前で見つかった場合は期間に関係なく付ける",
+    "yura":   { "name": "遠坂ユラ",   "color": "#9e9e9e", "debut": "2018-07-04", "graduated": "2021-03-31", "names": ["遠坂ユラ", "ユラ"] },
+    "kohane": { "name": "神菜コハネ", "color": "#9e9e9e", "debut": "2019-12-29", "graduated": "2023-01-31", "names": ["神菜コハネ", "コハネ"] },
+    "enji":   { "name": "雨ヶ崎笑虹", "color": "#9e9e9e", "debut": "2019-12-29", "graduated": "2020-07-31", "names": ["雨ヶ崎笑虹", "雨ケ崎笑虹", "笑虹"] }
   },
   "units": [
     { "name": "Sputrip",   "members": ["clara", "kaname", "hanon"], "keywords": ["sputrip", "すぷーとりっぷ", "めちゃすぷ"] },
     { "name": "REGALILIA", "members": ["kyouka", "ayumu"],          "keywords": ["regalilia", "レガギマ", "レガリリア"] },
     { "name": "RouteHeart","members": ["rona", "kotoha"],           "keywords": ["routeheart", "rouetheart", "ルートハート"] },
-    { "name": "Alt!!",     "members": ["rona", "clara"],            "keywords": ["alt!!"] },
-    { "name": "Altimate",  "members": ["rona", "kotoha"],           "keywords": ["altimate"] }
+    { "name": "Alt!!",     "members": ["rona", "clara", "yura"],    "keywords": ["alt!!"] },
+    { "name": "Altimate",  "members": ["rona", "kotoha", "kohane"], "keywords": ["altimate"] }
   ],
   "combos": [
     { "name": "ぎゃるばぶ",   "members": ["rona", "kotoha", "kaname", "ayumu"] },

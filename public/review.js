@@ -27,10 +27,11 @@
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 保存できない環境でも動かす */ } };
 
   // ---- 基本データ ----
-  const chMap = Object.fromEntries(D.channels.map((c) => [c.key, c]));
-  const shortName = (c) => c.name.replace(/^(暁月|七海|常磐|藤宮|江波|鬼多見|香鳴|夏渚)/, '');
+  // 卒業メンバー（D.graduates）はチャンネルがないが、出演者のボタンには現役の後ろに並べる
+  const chMap = Object.fromEntries([...D.channels, ...(D.graduates || [])].map((c) => [c.key, c]));
+  const shortName = (c) => c.name.replace(/^(暁月|七海|常磐|藤宮|江波|鬼多見|香鳴|夏渚|遠坂|神菜|雨ヶ崎)/, '');
   const chStyle = (c) => `--c:${c.color}` + (c.gradient ? `;--g:${c.gradient}` : '') + (c.ring ? `;--r:${c.ring}` : '');
-  const memberKeys = D.channels.map((c) => c.key).filter((k) => k !== 'official' && D.videos.some((v) => v.p && v.p.includes(k)));
+  const memberKeys = [...D.channels, ...(D.graduates || [])].map((c) => c.key).filter((k) => k !== 'official' && D.videos.some((v) => v.p && v.p.includes(k)));
   const keyByName = Object.fromEntries(memberKeys.map((k) => [shortName(chMap[k]), k]));
   const units = D.units || [];
   const byId = new Map(D.videos.map((v) => [v.id, v]));

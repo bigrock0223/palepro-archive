@@ -3,7 +3,8 @@
   const PAGE = 60;
   const GENRE_SHOW = 10; // ジャンルは最初この数だけ表示し、「すべて表示」で全部出す
   const $ = (id) => document.getElementById(id);
-  const chMap = Object.fromEntries(DATA.channels.map((c) => [c.key, c]));
+  const GRADS = DATA.graduates || []; // 卒業メンバー（チャンネルなし。出演者としてだけ付く）
+  const chMap = Object.fromEntries([...DATA.channels, ...GRADS].map((c) => [c.key, c]));
   // メンバーカラーのCSS変数（gradient=グラデーション / ring=縁取り）
   const chStyle = (c) => `--c:${c.color}` + (c.gradient ? `;--g:${c.gradient}` : '') + (c.ring ? `;--r:${c.ring}` : '');
   const TYPES = [['', 'すべて'], ['live', '配信'], ['video', '動画'], ['short', 'ショート']];
@@ -144,7 +145,7 @@
   }
 
   // 出演者とユニットの表示（例: 出演 ●クララ ●ハノン  [Sputrip]）。チャンネルは別の行（item の .chline）
-  const shortName = (c) => c.name.replace(/^(暁月|七海|常磐|藤宮|江波|鬼多見|香鳴|夏渚)/, '');
+  const shortName = (c) => c.name.replace(/^(暁月|七海|常磐|藤宮|江波|鬼多見|香鳴|夏渚|遠坂|神菜|雨ヶ崎)/, '');
   function castLine(v) {
     const ps = v.p.map((k) => chMap[k]).filter(Boolean)
       .map((c) => `<button type="button" class="cast" data-member="${c.key}" style="${chStyle(c)}" title="${esc(c.name)}で絞り込む"><span class="dot"></span>${esc(shortName(c))}</button>`).join('');
@@ -165,8 +166,12 @@
     }
     $('types').innerHTML = TYPES.map(([k, name]) =>
       `<label><input type="radio" name="type" value="${k}" ${state.type === k ? 'checked' : ''}><span class="name">${name}</span><span class="n">${num(tCount[k] || 0)}</span></label>`).join('');
-    $('members').innerHTML = DATA.channels.filter((c) => mCount[c.key]).map((c) =>
-      `<label style="${chStyle(c)}"><input type="checkbox" value="${c.key}" ${state.members.includes(c.key) ? 'checked' : ''}><span class="dot"></span><span class="name">${esc(c.name)}</span><span class="n">${num(mCount[c.key])}</span></label>`).join('');
+    const mLabel = (c) =>
+      `<label style="${chStyle(c)}"><input type="checkbox" value="${c.key}" ${state.members.includes(c.key) ? 'checked' : ''}><span class="dot"></span><span class="name">${esc(c.name)}</span><span class="n">${num(mCount[c.key])}</span></label>`;
+    // 卒業メンバーは現役の下に小見出しを付けて並べる（チャンネルがないので「チャンネルのみ」のときは件数0で出ない）
+    const grads = GRADS.filter((c) => mCount[c.key]);
+    $('members').innerHTML = DATA.channels.filter((c) => mCount[c.key]).map(mLabel).join('')
+      + (grads.length ? `<p class="grp">卒業メンバー</p>${grads.map(mLabel).join('')}` : '');
     const units = (DATA.units || []).filter((u) => uCount[u]);
     $('units').innerHTML = units.map((u) =>
       `<button type="button" class="chip" data-unit="${esc(u)}" aria-pressed="${state.units.includes(u)}">${esc(u)} <span class="n">${num(uCount[u])}</span></button>`).join('');

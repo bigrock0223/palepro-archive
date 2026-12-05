@@ -12,7 +12,7 @@ from openpyxl.worksheet.cell_range import MultiCellRange
 arch, src, out = sys.argv[1:4]
 txt = open(arch, encoding='utf8').read()
 d = json.loads(txt[txt.index('{'):txt.rstrip().rstrip(';').rindex('}') + 1])
-ch = {c['key']: c['name'] for c in d['channels']}
+ch = {c['key']: c['name'] for c in d['channels'] + d.get('graduates', [])}  # 卒業メンバーも含める
 TYPE = {'live': '配信', 'video': '動画', 'short': 'ショート'}
 FIXED = ['配信日時', 'メンバー', '種類', '長さ', 'タイトル', '確認済', 'メモ', '動画ID', 'URL']
 JST = datetime.timezone(datetime.timedelta(hours=9))
@@ -26,7 +26,7 @@ if '動画ID' not in col:
 genre_cols = [(h, i + 1) for i, h in enumerate(head) if h and h not in FIXED and not h.startswith(('出演:', 'ユニット:'))]
 cast_cols = [(h[3:].strip(), i + 1) for i, h in enumerate(head) if h.startswith('出演:')]
 unit_cols = [(h[5:].strip(), i + 1) for i, h in enumerate(head) if h.startswith('ユニット:')]
-PREFIX = ('暁月', '七海', '常磐', '藤宮', '江波', '鬼多見', '香鳴', '夏渚')
+PREFIX = ('暁月', '七海', '常磐', '藤宮', '江波', '鬼多見', '香鳴', '夏渚', '遠坂', '神菜', '雨ヶ崎')
 def short(name):
     for p in PREFIX:
         if name.startswith(p): return name[len(p):]
