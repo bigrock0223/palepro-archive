@@ -154,3 +154,17 @@ body.review { padding-bottom: 40px; }
 .rv-sort .nm { flex: 1; min-width: 0; }
 .rv-btn.sm { padding: 4px 8px; font-size: 12px; }
 .rv-btn.sm:disabled { opacity: 0.4; cursor: default; }
+/* ジャンルの管理 */
+.rv-sort li { flex-direction: column; align-items: stretch; gap: 4px; }
+.rv-mrow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.rv-mrow .nm { flex: 1 1 160px; min-width: 0; }
+.rv-sep { width: 8px; }
+.rv-sort li.editing { background: var(--bg); }
+.rv-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 0 4px 12px; font-size: 12px; }
+.rv-inline input[type=text], .rv-inline select { padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; min-width: 160px; }
+.rv-btn.sm.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.rv-btn.danger { border-color: #c0392b; color: #c0392b; }
+.rv-btn.danger:hover { background: #c0392b; color: #fff; }
+.rv-changes { max-height: 20vh; }
+.rv-changes li { align-items: center; }
+.rv-changes .nm { flex: 1; }

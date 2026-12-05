@@ -54,9 +54,12 @@
     state.memberOnly = p.get('monly') === '1';
     state.ownerOnly = p.get('owner') === '1';
     state.units = (p.get('unit') || '').split(',').filter(Boolean);
-    state.genres = (p.get('genre') || '').split(',').filter(Boolean);
+    // 確認モードで名前を変えた・削除したジャンル（古い URL）は今の名前に読み替える
+    const GM = DATA.genreMap || {};
+    const remap = (list) => [...new Set(list.map((g) => (Object.prototype.hasOwnProperty.call(GM, g) ? GM[g] : g)).filter(Boolean))];
+    state.genres = remap((p.get('genre') || '').split(',').filter(Boolean));
     state.genreAnd = p.get('and') === '1';
-    state.costumes = (p.get('costume') || '').split(',').filter(Boolean);
+    state.costumes = remap((p.get('costume') || '').split(',').filter(Boolean));
     // 衣装に移したジャンル（以前は genre= で共有されていたもの）は衣装の条件として読む
     for (const g of state.genres.filter(isCostume)) if (!state.costumes.includes(g)) state.costumes.push(g);
     state.genres = state.genres.filter((g) => !isCostume(g));

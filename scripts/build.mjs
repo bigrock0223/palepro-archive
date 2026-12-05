@@ -91,13 +91,18 @@ async function loadBase() {
 // 書かれている項目だけを上書きする（書かれていない項目は土台・自動判定のまま）
 async function loadSiteEdits() {
   const file = path.join(ROOT, 'config/site-edits.json');
-  const empty = { newGenres: [], videos: {}, genreOrder: [] };
+  const empty = { newGenres: [], videos: {}, genreOrder: [], genreMap: {}, genreGroup: {} };
   if (!existsSync(file)) return empty;
   const txt = (await readFile(file, 'utf8')).trim();
   if (!txt) return empty;
   const d = JSON.parse(txt);
   // genreOrder: 確認モードの「並び替え」で決めたジャンル・衣装の並び順（土台の並び順より優先）
-  const out = { newGenres: Array.isArray(d.newGenres) ? d.newGenres : [], videos: d.videos || {}, genreOrder: Array.isArray(d.genreOrder) ? d.genreOrder : [] };
+  // genreMap: 確認モードの「ジャンルの管理」での名前の変更・統合・削除 { 旧名: 新名（"" は削除） }
+  // genreGroup: 同じくジャンル⇔衣装の移動 { 名前: "衣装" | "" }
+  const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  const out = { newGenres: Array.isArray(d.newGenres) ? d.newGenres : [], videos: d.videos || {}, genreOrder: Array.isArray(d.genreOrder) ? d.genreOrder : [],
+    genreMap: obj(d.genreMap), genreGroup: obj(d.genreGroup) };
+  if (Object.keys(out.genreMap).length) console.log(`ジャンルの変更: ${Object.entries(out.genreMap).map(([k, v]) => (v ? `${k}→${v}` : `${k}を削除`)).join('、')}`);
   console.log(`確認画面の修正: ${Object.keys(out.videos).length} 件 / 追加ジャンル ${out.newGenres.length} 個`);
   return out;
 }
@@ -180,6 +185,29 @@ async function main() {
   const base = await loadBase();
   const edits = await loadSiteEdits();
   const castRules = await loadCastRules(channels);
+  // ジャンルの管理（改名・統合・削除）を、土台・自動判定ルール・追加ジャンル・確認モードの修正のすべてに当てはめる
+  const gm = edits.genreMap;
+  const mapG = (g) => (g === fallback ? g : Object.prototype.hasOwnProperty.call(gm, g) ? gm[g] : g);
+  const mapL = (list) => [...new Set(list.map(mapG).filter(Boolean))];
+  if (Object.keys(gm).length) {
+    for (const [id, list] of base.map) base.map.set(id, mapL(list));
+    base.order = mapL(base.order);
+    for (const r of rules) r.genre = mapG(r.genre);
+    for (let i = rules.length - 1; i >= 0; i--) if (!rules[i].genre) rules.splice(i, 1);
+    for (const ov of overrides.values()) ov.genres = mapL(ov.genres);
+    for (const e of Object.values(edits.videos)) if (Array.isArray(e.genres)) e.genres = mapL(e.genres);
+    edits.genreOrder = mapL(edits.genreOrder);
+    for (const k of Object.keys(ruleGroups)) if (!k.startsWith('_')) ruleGroups[k] = mapL(ruleGroups[k]);
+    // 追加ジャンル: 名前を変え、削除したものは外し、統合で同じ名前になったものはキーワードをまとめる
+    const ng = new Map();
+    for (const g of edits.newGenres) {
+      const name = mapG(g.name); if (!name) continue;
+      const prev = ng.get(name);
+      if (prev) prev.keywords = [...new Set([...(prev.keywords || []), ...(g.keywords || [])])];
+      else ng.set(name, { ...g, name, keywords: [...(g.keywords || [])] });
+    }
+    edits.newGenres = [...ng.values()];
+  }
   // 確認画面で追加したジャンルも自動判定に使う（キーワードがあれば）
   const allRules = [...rules, ...edits.newGenres.filter((g) => g.name && (g.keywords || []).length).map((g) => ({ genre: g.name, keywords: g.keywords }))];
   const normRules = allRules.map((r) => ({
@@ -216,7 +244,7 @@ async function main() {
       if (!auto.length) auto = [fallback];
       // 土台にジャンルがある動画は、それをそのままジャンルにする（自動判定より優先）
       const fromBase = base.map.get(v.id);
-      if (fromBase) auto = fromBase;
+      if (fromBase) auto = fromBase.length ? fromBase : [fallback]; // ジャンルの管理で全部消えたら「その他」
       const ov = overrides.get(v.id);
       const manual = ov ? ov.genres : [];
       const finalAuto = ov?.mode === 'replace' ? [] : auto.filter((g) => !manual.includes(g));
@@ -277,6 +305,13 @@ async function main() {
   };
   for (const [group, names] of Object.entries(ruleGroups)) if (!group.startsWith('_')) for (const n of names) addToGroup(group, n);
   for (const g of edits.newGenres) if (g.name && g.group) addToGroup(g.group, g.name);
+  // ジャンルの管理での移動（衣装へ／ジャンルへ）
+  for (const [name0, grp] of Object.entries(edits.genreGroup)) {
+    const name = mapG(name0); if (!name) continue;
+    for (const gr of groups) gr.genres = gr.genres.filter((x) => x !== name);
+    if (grp) addToGroup(grp, name);
+    if (!genreOrder.includes(name)) genreOrder.splice(genreOrder.length - 1, 0, name);
+  }
   const grouped = new Set(groups.flatMap((x) => x.genres));
   // 確認モードで並び替えていれば、その順に並べる（一覧にないジャンルは元の順のまま後ろへ。「その他」は常に最後）
   if (edits.genreOrder.length) {
@@ -292,6 +327,7 @@ async function main() {
     channels: channels.map(({ key, name, color, gradient, ring }) => ({ key, name, color, ...(gradient ? { gradient } : {}), ...(ring ? { ring } : {}) })),
     genres: genreOrder.filter((g) => !grouped.has(g)),
     groups,                                   // [{ name: '衣装', genres: ['水着', ...] }]
+    genreMap: gm,                             // ジャンルの変更（古い URL の genre= を読み替える）
     units: castRules ? castRules.units.map((x) => x.name) : [],
     graduates: castRules ? castRules.graduates : [],
     videos,
@@ -305,6 +341,8 @@ async function main() {
     excelGenres: base.order,                  // 土台のジャンルの並び順（確認画面のボタンの並び順。名前は互換のため）
     genreOrder: edits.genreOrder,             // 確認モードで決めた並び順（あれば優先）
     newGenres: edits.newGenres,
+    genreMap: gm,                             // ジャンルの管理（改名・統合・削除）
+    genreGroup: edits.genreGroup,             // ジャンルの管理（衣装⇔ジャンルの移動）
     groups,                                   // 枠（衣装など）。確認モードで別の欄に出す
     reviewed: review.reviewed,                // ビルド時点で確認済みの動画（土台の reviewed＋確認画面）
     base: review.base,                        // 確認画面で修正した動画の、修正前の状態（「元に戻す」用）

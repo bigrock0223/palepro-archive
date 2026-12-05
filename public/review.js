@@ -59,28 +59,46 @@
   // （genre-rules.json の groups に書いたものも、ビルドで R.groups に入る）
   // 並び順: 確認モードの「並び替え」で決めた順（保存待ち → GitHub → ビルド時点の順）。一覧にないものは元の順のまま後ろへ
   const currentOrder = () => pending.genreOrder || remote.data.genreOrder || R.genreOrder || [];
-  const byOrder = (list) => {
-    const ord = currentOrder();
+  // ジャンルの管理（改名・統合・削除・衣装⇔ジャンルの移動）
+  //   genreMap:   { 旧名: 新名 }（新名が "" なら削除）。新名が既にあれば統合。値が別のキーになることはない（いつも最終の名前）
+  //   genreGroup: { 名前: "衣装" | "" }（"衣装" なら衣装へ、"" ならジャンルへ移したもの）
+  const curMap = () => pending.genreMap || remote.data.genreMap || R.genreMap || {};
+  const curGroup = () => pending.genreGroup || remote.data.genreGroup || R.genreGroup || {};
+  const hasKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const mapName = (m, g) => (hasKey(m, g) ? m[g] : g);
+  const mapList = (m, list) => [...new Set(list.map((g) => mapName(m, g)).filter(Boolean))];
+  const usedGenres = new Set(D.videos.flatMap((v) => [...v.g, ...v.m]));
+  const byOrderWith = (ord, list) => {
     const rank = (g) => { const i = ord.indexOf(g); return i < 0 ? Infinity : i; };
     return list.map((g, i) => [g, i]).sort((a, b) => (rank(a[0]) - rank(b[0])) || (a[1] - b[1])).map(([g]) => g);
   };
-  const costumeList = () => byOrder([...new Set([
-    ...((R.groups || []).find((x) => x.name === '衣装')?.genres || []),
-    ...allNewGenres().filter((g) => g.group === '衣装').map((g) => g.name),
-  ])]);
-  const genreList = () => {
-    const cos = new Set(costumeList());
-    const names = [...(R.excelGenres || [])];
-    for (const g of allNewGenres()) if (!names.includes(g.name)) names.push(g.name);
-    for (const g of D.genres) if (g !== FALLBACK && !names.includes(g) && D.videos.some((v) => v.g.includes(g) || v.m.includes(g))) names.push(g);
-    return byOrder(names.filter((g) => !cos.has(g)));
-  };
+  const byOrder = (list) => byOrderWith(currentOrder(), list);
+  // st = { map, group, order }。ジャンルの管理の小窓では、保存前の下書きでも使う
+  function computeLists(st) {
+    const f = (g) => mapName(st.map, g);
+    const ng = allNewGenres();
+    const cos = new Set();
+    for (const n of [...((R.groups || []).find((x) => x.name === '衣装')?.genres || []), ...ng.filter((g) => g.group === '衣装').map((g) => g.name)]) { const y = f(n); if (y) cos.add(y); }
+    const names = [];
+    const add = (n) => { const y = f(n); if (y && y !== FALLBACK && !names.includes(y)) names.push(y); };
+    (R.excelGenres || []).forEach(add);
+    ng.forEach((g) => add(g.name));
+    for (const g of D.genres) if (usedGenres.has(g)) add(g);
+    for (const n of cos) add(n);
+    for (const v of Object.values(st.map)) if (v) add(v);
+    for (const [n, grp] of Object.entries(st.group)) { const y = f(n); if (!y) continue; add(y); if (grp === '衣装') cos.add(y); else cos.delete(y); }
+    return { genre: byOrderWith(st.order, names.filter((g) => !cos.has(g))), costume: byOrderWith(st.order, names.filter((g) => cos.has(g))) };
+  }
+  const curState = () => ({ map: curMap(), group: curGroup(), order: currentOrder() });
+  const costumeList = () => computeLists(curState()).costume;
+  const genreList = () => computeLists(curState()).genre;
 
   // 修正前（土台・自動判定）の状態
   function baseOf(id) {
-    if (R.base && R.base[id]) return R.base[id];
+    const m = curMap();
+    if (R.base && R.base[id]) { const b = R.base[id]; return { ...b, g: mapList(m, b.g) }; }
     const v = byId.get(id);
-    return { ty: v.ty, g: [...v.m, ...v.g].filter((x) => x !== FALLBACK), p: v.p || [], u: v.u || [] };
+    return { ty: v.ty, g: mapList(m, [...v.m, ...v.g].filter((x) => x !== FALLBACK)), p: v.p || [], u: v.u || [] };
   }
   // 今の状態（修正前 ＋ 確認画面の修正）
   function currentOf(id) {
@@ -89,7 +107,7 @@
     const cur = { ty: b.ty, g: [...b.g], p: [...b.p], u: [...b.u] };
     if (e) {
       if (e.type && TYPE_CODE[e.type]) cur.ty = TYPE_CODE[e.type];
-      if (Array.isArray(e.genres)) cur.g = [...e.genres];
+      if (Array.isArray(e.genres)) cur.g = mapList(curMap(), e.genres);
       if (Array.isArray(e.cast)) cur.p = memberKeys.filter((k) => e.cast.includes(shortName(chMap[k])));
       if (Array.isArray(e.units)) cur.u = [...e.units];
     }
@@ -127,7 +145,7 @@
     if (sinceSave >= 20) save();
   }
   function persistPending() { lsSet(LS_PENDING, pending); updateStatus(); }
-  const pendingCount = () => Object.keys(pending.videos).length + (pending.newGenres || []).length + (pending.genreOrder ? 1 : 0);
+  const pendingCount = () => Object.keys(pending.videos).length + (pending.newGenres || []).length + (pending.genreOrder ? 1 : 0) + (pending.genreMap ? 1 : 0) + (pending.genreGroup ? 1 : 0);
 
   // ---- GitHub とのやりとり ----
   function defaultRepo() {
@@ -150,12 +168,14 @@
     if (!raw.ok) throw new Error(`site-edits.json を読み込めません（${raw.status}）`);
     const txt = (await raw.text()).trim();
     const data = txt ? JSON.parse(txt) : {};
-    remote = { sha: f.sha, data: { newGenres: data.newGenres || [], videos: data.videos || {}, ...(Array.isArray(data.genreOrder) ? { genreOrder: data.genreOrder } : {}) }, loaded: true };
+    remote = { sha: f.sha, data: { newGenres: data.newGenres || [], videos: data.videos || {}, ...(Array.isArray(data.genreOrder) ? { genreOrder: data.genreOrder } : {}),
+      ...(data.genreMap ? { genreMap: data.genreMap } : {}), ...(data.genreGroup ? { genreGroup: data.genreGroup } : {}) }, loaded: true };
   }
   // 1動画1行の読みやすいJSONにする（差分が見やすく、Gitで扱いやすい）
   function stringify(data) {
     const vids = Object.entries(data.videos).filter(([, e]) => e).sort(([a], [b]) => a.localeCompare(b));
-    return '{\n' + (data.genreOrder && data.genreOrder.length ? '  "genreOrder": ' + JSON.stringify(data.genreOrder) + ',\n' : '') + '  "newGenres": [' + data.newGenres.map((g) => '\n    ' + JSON.stringify(g)).join(',') + (data.newGenres.length ? '\n  ' : '') + '],\n'
+    const obj = (k) => (data[k] && Object.keys(data[k]).length ? `  "${k}": ${JSON.stringify(data[k])},\n` : '');
+    return '{\n' + (data.genreOrder && data.genreOrder.length ? '  "genreOrder": ' + JSON.stringify(data.genreOrder) + ',\n' : '') + obj('genreMap') + obj('genreGroup') + '  "newGenres": [' + data.newGenres.map((g) => '\n    ' + JSON.stringify(g)).join(',') + (data.newGenres.length ? '\n  ' : '') + '],\n'
       + '  "videos": {' + vids.map(([id, e]) => `\n    ${JSON.stringify(id)}: ${JSON.stringify(e)}`).join(',') + (vids.length ? '\n  ' : '') + '}\n}\n';
   }
   const b64 = (str) => {
@@ -175,6 +195,8 @@
         Object.assign(remote.data.videos, snapshot.videos);
         mergeGenres(remote.data, snapshot.newGenres);
         if (snapshot.genreOrder) remote.data.genreOrder = snapshot.genreOrder;
+        if (snapshot.genreMap) remote.data.genreMap = snapshot.genreMap;
+        if (snapshot.genreGroup) remote.data.genreGroup = snapshot.genreGroup;
         lsSet('palepro-review-local', remote.data);
       } else {
         for (let attempt = 0; attempt < 3; attempt++) {
@@ -182,13 +204,17 @@
           const merged = { newGenres: [...remote.data.newGenres], videos: { ...remote.data.videos } };
           const order = snapshot.genreOrder || remote.data.genreOrder; // 並び順は新しく決めたものを優先
           if (order) merged.genreOrder = order;
+          const gmap = snapshot.genreMap || remote.data.genreMap; // ジャンルの管理も新しく決めたものを優先
+          if (gmap) merged.genreMap = gmap;
+          const ggrp = snapshot.genreGroup || remote.data.genreGroup;
+          if (ggrp) merged.genreGroup = ggrp;
           for (const [id, e] of Object.entries(snapshot.videos)) { if (e) merged.videos[id] = e; else delete merged.videos[id]; }
           mergeGenres(merged, snapshot.newGenres);
           const n = Object.keys(snapshot.videos).length;
           const res = await api('/contents/config/site-edits.json', {
             method: 'PUT',
             body: JSON.stringify({
-              message: `確認モード: ${n}件を更新${snapshot.newGenres.length ? `・ジャンル追加 ${snapshot.newGenres.map((g) => g.name).join('、')}` : ''}${snapshot.genreOrder ? '・並び替え' : ''}`,
+              message: `確認モード: ${n}件を更新${snapshot.newGenres.length ? `・ジャンル追加 ${snapshot.newGenres.map((g) => g.name).join('、')}` : ''}${snapshot.genreOrder ? '・並び替え' : ''}${snapshot.genreMap || snapshot.genreGroup ? '・ジャンルの管理' : ''}`,
               content: b64(stringify(merged)),
               branch: config.branch || 'main',
               ...(remote.sha ? { sha: remote.sha } : {}),
@@ -202,7 +228,7 @@
       // 保存中に増えた分は残し、保存できた分だけ消す
       for (const [id, e] of Object.entries(snapshot.videos)) if (JSON.stringify(pending.videos[id]) === JSON.stringify(e)) delete pending.videos[id];
       pending.newGenres = (pending.newGenres || []).filter((g) => !snapshot.newGenres.some((s) => s.name === g.name));
-      if (pending.genreOrder && JSON.stringify(pending.genreOrder) === JSON.stringify(snapshot.genreOrder)) delete pending.genreOrder;
+      for (const k of ['genreOrder', 'genreMap', 'genreGroup']) if (pending[k] && JSON.stringify(pending[k]) === JSON.stringify(snapshot[k])) delete pending[k];
       persistPending();
       sinceSave = 0;
       lastSavedAt = new Date();
@@ -361,7 +387,7 @@
     const tyHtml = ['live', 'video', 'short'].map((t) => chip('type', t, TYPE_LABEL[t], draft.ty === t, draft.ty === t && b.ty !== t)).join('');
     const gHtml = genreList().map((g) => chip('genre', g, g, draft.g.includes(g), draft.g.includes(g) !== b.g.includes(g))).join('')
       + '<button type="button" class="rv-chip newg" id="newGenreBtn">＋新しいジャンル</button>'
-      + '<button type="button" class="rv-chip newg" data-sort-genres>並び替え</button>';
+      + '<button type="button" class="rv-chip newg" data-sort-genres>ジャンルの管理</button>';
     const cHtml = costumeList().map((g) => chip('genre', g, g, draft.g.includes(g), draft.g.includes(g) !== b.g.includes(g))).join('');
     const pHtml = memberKeys.map((k) => chip('cast', k, shortName(chMap[k]), draft.p.includes(k), draft.p.includes(k) !== b.p.includes(k), chStyle(chMap[k]))).join('');
     const uHtml = units.map((u) => chip('unit', u, u, draft.u.includes(u), draft.u.includes(u) !== b.u.includes(u))).join('');
@@ -474,7 +500,7 @@
     const c3 = (kind, f, k, label, style = '') => `<button type="button" class="rv-chip ${kind} ${st(f, k)}" data-bulk="${f}" data-key="${esc(k)}" ${style ? `style="${style}"` : ''}>${kind === 'cast' ? '<span class="dot"></span>' : ''}${esc(label)}</button>`;
     $('bulkPane').innerHTML = `
       <div class="rv-box"><h3>種類</h3><select id="bulkType"><option value="">変更しない</option><option value="live">配信</option><option value="video">動画</option><option value="short">ショート</option></select></div>
-      <div class="rv-box"><h3>ジャンル</h3><div class="rv-chips">${genreList().map((g) => c3('genre', 'g', g, g)).join('')}<button type="button" class="rv-chip newg" id="newGenreBtn2">＋新しいジャンル</button><button type="button" class="rv-chip newg" data-sort-genres>並び替え</button></div></div>
+      <div class="rv-box"><h3>ジャンル</h3><div class="rv-chips">${genreList().map((g) => c3('genre', 'g', g, g)).join('')}<button type="button" class="rv-chip newg" id="newGenreBtn2">＋新しいジャンル</button><button type="button" class="rv-chip newg" data-sort-genres>ジャンルの管理</button></div></div>
       ${costumeList().length ? `<div class="rv-box"><h3>衣装</h3><div class="rv-chips">${costumeList().map((g) => c3('genre', 'g', g, g)).join('')}</div></div>` : ''}
       <div class="rv-box"><h3>出演者</h3><div class="rv-chips">${memberKeys.map((k) => c3('cast', 'p', k, shortName(chMap[k]), chStyle(chMap[k]))).join('')}</div></div>
       <div class="rv-box"><h3>ユニット</h3><div class="rv-chips">${units.map((u) => c3('unit', 'u', u, u)).join('')}</div></div>`;
@@ -524,6 +550,7 @@
       const group = $('ngGroup').value;
       if (!name) err = '名前を入れてください。';
       else if (existsGenre(name)) err = '同じ名前のジャンル・衣装がすでにあります。';
+      else if (hasKey(curMap(), name)) err = 'この名前は以前に変更・削除したため使えません（「ジャンルの管理」の「これまでの変更」で取り消すと元に戻せます）。';
       else if (/^(出演|ユニット)[:：]/.test(name) || FIXED.includes(name)) err = 'この名前は使えません。';
       if (err) { $('ngErr').textContent = err; return; }
       pending.newGenres = [...(pending.newGenres || []), { name, keywords: kws, ...(group ? { group } : {}), added: today() }];
@@ -535,40 +562,118 @@
     };
   }
 
-  // ---- ジャンル・衣装の並び替え ----
-  // 上へ／下へ／一番上へで動かし、「この順にする」で保存待ちに入れる（検索サイトの並び順も変わる）
-  function openSortGenres() {
-    const lists = { genre: genreList(), costume: costumeList() };
-    const row = (kind, g, i, n) => `<li><span class="nm">${esc(g)}</span>
-      <button type="button" class="rv-btn sm" data-mv="${kind}:${i}:top" ${i === 0 ? 'disabled' : ''} aria-label="${esc(g)}を一番上へ">一番上へ</button>
-      <button type="button" class="rv-btn sm" data-mv="${kind}:${i}:up" ${i === 0 ? 'disabled' : ''} aria-label="${esc(g)}を上へ">↑</button>
-      <button type="button" class="rv-btn sm" data-mv="${kind}:${i}:down" ${i === n - 1 ? 'disabled' : ''} aria-label="${esc(g)}を下へ">↓</button></li>`;
-    const draw = () => {
-      $('sortBody').innerHTML = [['genre', 'ジャンル'], ['costume', '衣装']].filter(([k]) => lists[k].length).map(([k, label]) =>
-        `<h3>${label}</h3><ol class="rv-list rv-sort">${lists[k].map((g, i) => row(k, g, i, lists[k].length)).join('')}</ol>`).join('');
+  // ---- ジャンルの管理（並び替え・名前の変更・統合・削除・衣装⇔ジャンルの移動） ----
+  // 小窓の中では下書き（dr）を変え、「この内容にする」で保存待ちに入れる（検索サイトにも反映される）
+  function openManageGenres() {
+    const dr = { map: { ...curMap() }, group: { ...curGroup() }, order: [] };
+    const start = computeLists(curState());
+    dr.order = [...start.genre, ...start.costume];
+    // 件数: 各動画の今のジャンルに下書きの変更を当てはめて数える（統合で両方付いていた動画は1件と数える）
+    const cur0 = D.videos.map((v) => currentOf(v.id).g);
+    const cnt = () => { const c = {}; for (const gs of cur0) for (const y of mapList(dr.map, gs)) c[y] = (c[y] || 0) + 1; return c; };
+    let edit = null; // { kind: 'rename' | 'merge' | 'delete', name }
+    const lists = () => computeLists(dr);
+    // 旧名 → 新名（"" は削除）を下書きに入れる。値がいつも最終の名前になるようにまとめる
+    const setMap = (from, to) => {
+      if (to) delete dr.map[to];
+      for (const k of Object.keys(dr.map)) if (dr.map[k] === from) dr.map[k] = to;
+      dr.map[from] = to;
+      if (hasKey(dr.group, from)) { if (to && !hasKey(dr.group, to) && !exists(to)) dr.group[to] = dr.group[from]; delete dr.group[from]; }
+      const i = dr.order.indexOf(from);
+      if (i >= 0) { if (to && !dr.order.includes(to)) dr.order[i] = to; else dr.order.splice(i, 1); }
     };
-    openModal(`<h2>ジャンル・衣装の並び替え</h2>
+    const exists = (name) => { const L = lists(); return [...L.genre, ...L.costume].some((g) => norm(g) === norm(name)); };
+    const changeList = () => {
+      const rows = Object.entries(dr.map).map(([k, v]) => ({ key: 'map:' + k, text: v ? `${k} → ${v}` : `${k} を削除` }))
+        .concat(Object.entries(dr.group).map(([k, v]) => ({ key: 'grp:' + k, text: `${k} を${v === '衣装' ? '衣装' : 'ジャンル'}へ移動` })));
+      return rows.length ? `<h3>これまでの変更（取り消すと元に戻ります）</h3><ul class="rv-list rv-changes">${rows.map((r) =>
+        `<li><span class="nm">${esc(r.text)}</span><button type="button" class="rv-btn sm" data-undo="${esc(r.key)}">取り消す</button></li>`).join('')}</ul>` : '';
+    };
+    const row = (kind, g, i, n, c) => {
+      const btn = (act, label, dis = false) => `<button type="button" class="rv-btn sm" data-act="${act}" data-name="${esc(g)}" data-kind="${kind}" data-i="${i}" ${dis ? 'disabled' : ''}>${label}</button>`;
+      let ed = '';
+      if (edit && edit.name === g) {
+        const others = [...lists().genre, ...lists().costume].filter((x) => x !== g);
+        if (edit.kind === 'rename') ed = `<div class="rv-inline"><input type="text" id="mgInput" value="${esc(g)}" aria-label="新しい名前"><button type="button" class="rv-btn sm primary" data-act="doRename" data-name="${esc(g)}">変える</button><button type="button" class="rv-btn sm" data-act="cancel">やめる</button></div>`;
+        if (edit.kind === 'merge') ed = `<div class="rv-inline"><span>統合先</span><select id="mgSelect">${others.map((x) => `<option>${esc(x)}</option>`).join('')}</select><button type="button" class="rv-btn sm primary" data-act="doMerge" data-name="${esc(g)}">統合する</button><button type="button" class="rv-btn sm" data-act="cancel">やめる</button></div>`;
+        if (edit.kind === 'delete') ed = `<div class="rv-inline"><span class="rv-err">${(c[g] || 0).toLocaleString()}件の動画からこのジャンルが外れます。</span><button type="button" class="rv-btn sm danger" data-act="doDelete" data-name="${esc(g)}">削除する</button><button type="button" class="rv-btn sm" data-act="cancel">やめる</button></div>`;
+      }
+      return `<li class="${edit && edit.name === g ? 'editing' : ''}"><div class="rv-mrow"><span class="nm">${esc(g)} <span class="m">${(c[g] || 0).toLocaleString()}件</span></span>
+        ${btn('top', '一番上へ', i === 0)}${btn('up', '↑', i === 0)}${btn('down', '↓', i === n - 1)}
+        <span class="rv-sep"></span>${btn('rename', '名前を変える')}${btn('merge', '統合')}${btn('move', kind === 'genre' ? '衣装へ' : 'ジャンルへ')}${btn('delete', '削除')}</div>${ed}</li>`;
+    };
+    const draw = (focusSel) => {
+      const L = lists(), c = cnt();
+      $('mgBody').innerHTML = [['genre', 'ジャンル'], ['costume', '衣装']].filter(([k]) => L[k].length).map(([k, label]) =>
+        `<h3>${label}</h3><ol class="rv-list rv-sort">${L[k].map((g, i) => row(k, g, i, L[k].length, c)).join('')}</ol>`).join('') + changeList();
+      if (edit && $('mgInput')) { $('mgInput').focus(); $('mgInput').select(); }
+      else if (focusSel) $('mgBody').querySelector(focusSel)?.focus();
+    };
+    openModal(`<h2>ジャンルの管理</h2>
       <div class="rv-form">
-        <p class="rv-hint">検索サイトの絞り込み欄と、確認モードのボタンがこの順に並びます。「その他」は常に最後です。</p>
-        <div id="sortBody"></div>
-        <div class="row"><button type="button" class="rv-btn" data-close>やめる</button><button type="button" class="rv-btn primary" id="sortGo">この順にする</button></div>
+        <p class="rv-hint">並び順・名前の変更・統合・削除・衣装との移動ができます。「この内容にする」を押すと保存待ちに入り、保存すると検索サイトにも反映されます（土台・自動判定・確認モードで付けたものすべてに当てはまります）。「その他」は常に最後です。</p>
+        <div class="rv-err" id="mgErr"></div>
+        <div id="mgBody"></div>
+        <div class="row"><button type="button" class="rv-btn" data-close>やめる</button><button type="button" class="rv-btn primary" id="mgGo">この内容にする</button></div>
       </div>`);
     draw();
-    $('sortBody').onclick = (e) => {
-      const b = e.target.closest('[data-mv]'); if (!b) return;
-      const [k, si, how] = b.dataset.mv.split(':'); const i = Number(si); const a = lists[k];
-      const [x] = a.splice(i, 1);
-      a.splice(how === 'top' ? 0 : how === 'up' ? i - 1 : i + 1, 0, x);
-      draw();
-      // 動かした行のボタンにフォーカスを残す（続けて押せるように）
-      const ni = how === 'top' ? 0 : how === 'up' ? i - 1 : i + 1;
-      $('sortBody').querySelector(`[data-mv="${k}:${ni}:${how}"]`)?.focus();
+    const err = (m) => { $('mgErr').textContent = m; };
+    $('mgBody').onclick = (e) => {
+      const b = e.target.closest('[data-act], [data-undo]'); if (!b) return;
+      err('');
+      if (b.dataset.undo) {
+        const [t, k] = [b.dataset.undo.slice(0, 4), b.dataset.undo.slice(4)];
+        if (t === 'map:') { if (exists(k)) { err(`「${k}」という名前が今あるため取り消せません。先にそちらの名前を変えてください。`); return; } delete dr.map[k]; }
+        else delete dr.group[k];
+        draw(); return;
+      }
+      const act = b.dataset.act, g = b.dataset.name, k = b.dataset.kind, i = Number(b.dataset.i);
+      if (act === 'cancel') { edit = null; draw(); return; }
+      if (act === 'top' || act === 'up' || act === 'down') {
+        const L = lists()[k];
+        const [x] = L.splice(i, 1);
+        const ni = act === 'top' ? 0 : act === 'up' ? i - 1 : i + 1;
+        L.splice(ni, 0, x);
+        const other = lists()[k === 'genre' ? 'costume' : 'genre'];
+        dr.order = k === 'genre' ? [...L, ...other] : [...other, ...L];
+        draw(`[data-act="${act}"][data-kind="${k}"][data-i="${ni}"]`); return;
+      }
+      if (act === 'rename' || act === 'merge' || act === 'delete') { edit = { kind: act, name: g }; draw(); return; }
+      if (act === 'move') {
+        const toCos = k === 'genre';
+        const base = computeLists({ ...dr, group: Object.fromEntries(Object.entries(dr.group).filter(([n]) => n !== g)) });
+        const naturallyCos = base.costume.includes(g);
+        if (naturallyCos === toCos) delete dr.group[g]; else dr.group[g] = toCos ? '衣装' : '';
+        dr.order = [...dr.order.filter((x) => x !== g), g]; // 移した先の一番下へ
+        draw(); return;
+      }
+      if (act === 'doRename') {
+        const to = $('mgInput').value.trim();
+        if (!to || to === g) { edit = null; draw(); return; }
+        if (to === FALLBACK || /^(出演|ユニット)[:：]/.test(to) || FIXED.includes(to)) { err('この名前は使えません。'); return; }
+        const same = [...lists().genre, ...lists().costume].find((x) => norm(x) === norm(to) && x !== g);
+        if (same) { err(`「${same}」はすでにあります。まとめたいときは「統合」を使ってください。`); return; }
+        if (hasKey(dr.map, to)) { err(`「${to}」は以前に変更・削除した名前です。使うときは下の「これまでの変更」で取り消してください。`); return; }
+        setMap(g, to); edit = null; draw(); return;
+      }
+      if (act === 'doMerge') { setMap(g, $('mgSelect').value); edit = null; draw(); return; }
+      if (act === 'doDelete') { setMap(g, ''); edit = null; draw(); }
     };
-    $('sortGo').onclick = () => {
-      undoStack.push({ order: pending.genreOrder || null, label: '並び替え' });
-      pending.genreOrder = [...lists.genre, ...lists.costume];
+    $('mgBody').onkeydown = (e) => { if (e.key === 'Enter' && e.target.id === 'mgInput') { e.preventDefault(); $('mgBody').querySelector('[data-act="doRename"]').click(); } };
+    $('mgGo').onclick = () => {
+      undoStack.push({ manage: { genreOrder: pending.genreOrder || null, genreMap: pending.genreMap || null, genreGroup: pending.genreGroup || null }, label: 'ジャンルの管理' });
+      const L = lists();
+      pending.genreOrder = [...L.genre, ...L.costume];
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      if (!same(dr.map, curMap())) pending.genreMap = { ...dr.map };
+      if (!same(dr.group, curGroup())) pending.genreGroup = { ...dr.group };
       persistPending();
+      // 絞り込みで選んでいたジャンルが変わった・消えたときは合わせる
+      if (F.genre && F.genre !== NO_GENRE) F.genre = mapName(dr.map, F.genre);
+      if (F.costume) F.costume = mapName(dr.map, F.costume);
+      tagFilterSig = '';
       closeModal();
+      buildQueue(queue[pos]?.id);
       render();
     };
   }
@@ -654,7 +759,8 @@
   function undo() {
     const u = undoStack.pop();
     if (!u) return;
-    if ('order' in u) { if (u.order) pending.genreOrder = u.order; else delete pending.genreOrder; }
+    if (u.manage) { for (const [k, v] of Object.entries(u.manage)) { if (v) pending[k] = v; else delete pending[k]; } }
+    else if ('order' in u) { if (u.order) pending.genreOrder = u.order; else delete pending.genreOrder; }
     else if (u.newGenre) pending.newGenres = (pending.newGenres || []).filter((g) => g.name !== u.newGenre);
     else for (const [id, e] of Object.entries(u.prev)) {
       // 元の記録が GitHub 側と同じなら保存待ちから外す。違えば（保存後の取り消し）元の記録を保存待ちに入れる
@@ -689,7 +795,7 @@
   // ---- イベント ----
   $('editPane').addEventListener('click', (e) => {
     if (e.target.closest('#newGenreBtn')) { openNewGenre(false); return; }
-    if (e.target.closest('[data-sort-genres]')) { openSortGenres(); return; }
+    if (e.target.closest('[data-sort-genres]')) { openManageGenres(); return; }
     const b = e.target.closest('.rv-chip[data-kind]');
     if (b) toggleDraft(b.dataset.kind, b.dataset.key);
   });
@@ -722,7 +828,7 @@
   $('gridPager').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) { gridPage = Number(b.dataset.page); renderGrid(); window.scrollTo({ top: 0 }); } });
   $('bulkPane').addEventListener('click', (e) => {
     if (e.target.closest('#newGenreBtn2')) { openNewGenre(true); return; }
-    if (e.target.closest('[data-sort-genres]')) { openSortGenres(); return; }
+    if (e.target.closest('[data-sort-genres]')) { openManageGenres(); return; }
     const b = e.target.closest('[data-bulk]');
     if (!b) return;
     const f = b.dataset.bulk, k = b.dataset.key;
