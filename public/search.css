@@ -53,7 +53,11 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   height: 40px; padding: 0 20px; border: 1px solid var(--accent); background: var(--accent);
   color: var(--panel); border-radius: 0 8px 8px 0; font-weight: 600;
 }
-.updated { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+/* ヘッダー右端：最終更新＋「このサイトについて」（スマホでは「非公式ファンサイト」の右に出す） */
+.head-meta { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.updated { margin: 0; font-size: 12px; color: var(--muted); }
+.head-about { font-size: 12px; }
+.brand-about { display: none; }
 /* 「このサイトについて」（ヘッダーの「非公式ファンサイト」の右・フッター） */
 .about-open { padding: 0; border: none; background: none; font-size: 11px; color: var(--accent-ink); text-decoration: underline; cursor: pointer; }
 .about-open:hover { color: var(--accent); }
@@ -264,6 +268,8 @@ select, input[type=date] {
   .searchbox input, .searchbox button { height: 44px; }
   .searchbox input { font-size: 16px; } /* 16px 未満だと iPhone で画面が拡大されるため */
   .updated { display: none; }
+  .head-meta { display: none; }
+  .brand-about { display: inline; }
   .updated-foot { display: block; }
 
   .layout { display: block; padding: 0; }

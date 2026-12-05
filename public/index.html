@@ -6,21 +6,24 @@
   <title>パレサーチ ― パレプロ アーカイブ検索（非公式ファンサイト）</title>
   <!-- 検索サイト専用の見た目（B案）。確認モードは style.css を使う -->
   <!-- ?v= は変更のたびに日付を変える（ブラウザに古いファイルを使わせないため） -->
-  <link rel="stylesheet" href="search.css?v=20261205g">
+  <link rel="stylesheet" href="search.css?v=20261205h">
 </head>
 <body>
   <header class="site-header">
     <div class="head-inner">
       <div class="brand">
         <h1>パレサーチ</h1>
-        <p class="brand-sub">パレプロ アーカイブ検索<span class="unofficial">非公式ファンサイト</span><button type="button" class="about-open" data-about>このサイトについて</button></p>
+        <p class="brand-sub">パレプロ アーカイブ検索<span class="unofficial">非公式ファンサイト</span><button type="button" class="about-open brand-about" data-about>このサイトについて</button></p>
       </div>
       <form class="searchbox" id="searchForm" role="search">
         <label for="q" class="sr">キーワード</label>
         <input id="q" type="search" placeholder="タイトルで検索（スペースで複数語）" autocomplete="off">
         <button type="submit">検索</button>
       </form>
-      <p class="updated" id="updated"></p>
+      <div class="head-meta">
+        <p class="updated" id="updated"></p>
+        <button type="button" class="about-open head-about" data-about>このサイトについて</button>
+      </div>
     </div>
     <div class="palette-line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </header>
