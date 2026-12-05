@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex">
   <title>確認モード | パレプロ アーカイブ検索</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="review.css?v=20261205c">
+  <link rel="stylesheet" href="review.css?v=20261205e">
 </head>
 <body class="review">
   <header class="rv-header">
@@ -41,6 +41,20 @@
         <option value="short">ショート</option>
       </select>
     </label>
+    <label>ジャンル
+      <span class="rv-pair">
+        <select id="fGenreMode" class="mode" aria-label="ジャンルを含む／含まない"><option value="in">含む</option><option value="out">含まない</option></select>
+        <select id="fGenre" aria-label="ジャンル"><option value="">すべて</option></select>
+      </span>
+    </label>
+    <label>衣装
+      <span class="rv-pair">
+        <select id="fCostumeMode" class="mode" aria-label="衣装を含む／含まない"><option value="in">含む</option><option value="out">含まない</option></select>
+        <select id="fCostume" aria-label="衣装"><option value="">すべて</option></select>
+      </span>
+    </label>
+    <label>出演者 <select id="fCast"><option value="">すべて</option></select></label>
+    <label>ユニット <select id="fUnit"><option value="">すべて</option></select></label>
     <label>要確認の理由 <select id="fReason"><option value="">すべて</option></select></label>
     <label>対象
       <select id="fScope">
@@ -102,6 +116,6 @@
   <script src="data/archives.js"></script>
   <script src="data/review-data.js"></script>
   <!-- ?v= は変更のたびに日付を変える（ブラウザに古いファイルを使わせないため） -->
-  <script src="review.js?v=20261205d"></script>
+  <script src="review.js?v=20261205e"></script>
 </body>
 </html>

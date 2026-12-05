@@ -224,13 +224,22 @@
   window.addEventListener('beforeunload', (e) => { if (pendingCount()) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---- 絞り込みと並び順 ----
-  const F = { view: 'single', channel: '', type: '', reason: '', scope: 'todo', seriesFirst: true, q: '' };
+  const F = { view: 'single', channel: '', type: '', reason: '', scope: 'todo', seriesFirst: true, q: '',
+    genre: '', genreMode: 'in', costume: '', costumeMode: 'in', cast: '', unit: '' };
+  const NO_GENRE = '__none'; // 「ジャンルなし（その他）」
+  // ジャンル・衣装の絞り込み（含む／含まない）
+  function matchTag(cur, value, mode, list) {
+    if (!value) return true;
+    const has = value === NO_GENRE ? !cur.g.some((g) => list.includes(g)) : cur.g.includes(value);
+    return mode === 'out' ? !has : has;
+  }
   let queue = [];   // [{ id, rep }]
   let pos = 0;
   let lastState = null; // 「前の動画と同じ」用
   const infoOf = (id) => (R.info && R.info[id]) || [[], -1];
   function buildQueue(keepId) {
     const q = norm(F.q).split(/\s+/).filter(Boolean);
+    const gl = genreList(), cl = costumeList();
     const list = D.videos.filter((v) => {
       const done = isReviewed(v.id);
       if (F.scope === 'todo' && done) return false;
@@ -238,6 +247,13 @@
       if (F.channel && v.c !== F.channel) return false;
       if (F.type && currentOf(v.id).ty !== F.type) return false;
       if (F.reason && !infoOf(v.id)[0].includes(F.reason)) return false;
+      if (F.genre || F.costume || F.cast || F.unit) {
+        const cur = currentOf(v.id);
+        if (!matchTag(cur, F.genre, F.genreMode, gl)) return false;
+        if (!matchTag(cur, F.costume, F.costumeMode, cl)) return false;
+        if (F.cast && !cur.p.includes(F.cast)) return false;
+        if (F.unit && !cur.u.includes(F.unit)) return false;
+      }
       if (q.length) { const t = norm(v.t); if (!q.every((w) => t.includes(w))) return false; }
       return true;
     });
@@ -651,7 +667,19 @@
   }
 
   // ---- 描画 ----
+  // 絞り込みのジャンル・衣装の選択肢（ジャンルの追加・並び替えのあとも合わせる）
+  let tagFilterSig = '';
+  function fillTagFilters() {
+    const gl = genreList(), cl = costumeList();
+    const sig = JSON.stringify([gl, cl]);
+    if (sig === tagFilterSig) return;
+    tagFilterSig = sig;
+    const opt = (v, label, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
+    $('fGenre').innerHTML = opt('', 'すべて', F.genre) + opt(NO_GENRE, 'ジャンルなし（その他）', F.genre) + gl.map((g) => opt(g, g, F.genre)).join('');
+    $('fCostume').innerHTML = opt('', 'すべて', F.costume) + cl.map((g) => opt(g, g, F.costume)).join('');
+  }
   function render() {
+    fillTagFilters();
     $('singleView').hidden = F.view !== 'single';
     $('gridView').hidden = F.view !== 'grid';
     if (F.view === 'single') renderSingle(); else renderGrid();
@@ -714,6 +742,12 @@
   bindFilter('fChannel', 'channel');
   bindFilter('fType', 'type');
   bindFilter('fReason', 'reason');
+  bindFilter('fGenre', 'genre');
+  bindFilter('fGenreMode', 'genreMode');
+  bindFilter('fCostume', 'costume');
+  bindFilter('fCostumeMode', 'costumeMode');
+  bindFilter('fCast', 'cast');
+  bindFilter('fUnit', 'unit');
   bindFilter('fScope', 'scope');
   bindFilter('fSeriesFirst', 'seriesFirst');
   let qt;
@@ -732,6 +766,8 @@
 
   // ---- 初期化 ----
   $('fChannel').innerHTML += D.channels.map((c) => `<option value="${esc(c.key)}">${esc(c.name)}</option>`).join('');
+  $('fCast').innerHTML += memberKeys.map((k) => `<option value="${esc(k)}">${esc(shortName(chMap[k]))}</option>`).join('');
+  $('fUnit').innerHTML += units.map((u) => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
   $('fReason').innerHTML += Object.entries(REASONS).map(([k, [label]]) => `<option value="${k}">${esc(label)}</option>`).join('');
   (async () => {
     if (config && config.local) remote = { sha: null, data: lsGet('palepro-review-local', { newGenres: [], videos: {} }), loaded: true };

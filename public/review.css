@@ -30,6 +30,8 @@ body.review { padding-bottom: 40px; }
 .rv-filters label.chk { flex-direction: row; align-items: center; gap: 5px; font-weight: 400; padding-bottom: 6px; }
 .rv-filters select, .rv-filters input[type=search] { width: auto; min-width: 120px; font-weight: 400; color: var(--ink); }
 .rv-filters input[type=search] { min-width: 200px; }
+.rv-filters .rv-pair { display: flex; gap: 4px; }
+.rv-filters .rv-pair select.mode { min-width: 0; }
 
 .rv-main { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 20px; padding: 20px; max-width: 1400px; margin: 0 auto; }
 @media (max-width: 960px) { .rv-main { grid-template-columns: 1fr; padding: 12px; } }
@@ -138,6 +140,8 @@ body.review { padding-bottom: 40px; }
   .rv-header { padding: 10px 12px; }
   .rv-filters { display: grid; grid-template-columns: 1fr 1fr; padding: 10px 12px; gap: 8px; }
   .rv-filters select, .rv-filters input[type=search] { min-width: 0; width: 100%; }
+  .rv-filters .rv-pair select.mode { width: auto; flex: none; }
+  .rv-filters .rv-pair select:not(.mode) { flex: 1; min-width: 0; }
   .rv-filters label.chk { grid-column: 1 / -1; padding-bottom: 0; }
   .rv-filters input[type=search], #findBtn { grid-column: 1 / -1; }
   .rv-progress .bar { width: 80px; }
