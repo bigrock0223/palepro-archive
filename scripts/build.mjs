@@ -188,8 +188,9 @@ async function main() {
     excludes: (r.excludes || []).map(normalize),
     types: r.types || null,
   }));
-  // 種類: live=配信アーカイブ / short=ショート（3分以内の動画 or #shorts）/ video=動画
-  const typeOf = (v) => (v.type === 'video' && (v.durationSec <= 180 || /#shorts/i.test(v.title)) ? 'short' : v.type);
+  // 種類: YouTube のタブ（v.tab。fetch.mjs が付ける）があればそれ。
+  // ない動画（メンバー限定など）は live=配信アーカイブ / short=ショート（3分以内の動画 or #shorts）/ video=動画
+  const typeOf = (v) => v.tab || (v.type === 'video' && (v.durationSec <= 180 || /#shorts/i.test(v.title)) ? 'short' : v.type);
 
   let typeChanged = 0;
   const TYPE_CODE = { '配信': 'live', '動画': 'video', 'ショート': 'short' };
@@ -205,9 +206,9 @@ async function main() {
     .sort((a, b) => b.startAt.localeCompare(a.startAt))
     .map((v) => {
       const t = normalize(v.title);
-      // 種類: 土台に種類があればそれを優先（例：ショート機能がなかった頃の短い動画を「動画」に）
+      // 種類: 確認モードの修正 ＞ YouTube のタブ ＞ 土台 ＞ 自動判定（確認モードの分は下で上書き）
       const autoTy = typeOf(v);
-      const ty = base.types.get(v.id) || autoTy;
+      const ty = v.tab || base.types.get(v.id) || autoTy;
       if (ty !== autoTy) typeChanged++;
       let auto = [...new Set(normRules
         .filter((r) => (!r.types || r.types.includes(ty)) && !r.excludes.some((x) => t.includes(x)) && r.kws.some((k) => t.includes(k)))
@@ -247,7 +248,7 @@ async function main() {
       if (rec.c !== 'official' && det.u.length && !base.cast.has(v.id)) reasons.push('unitSolo');
       if (det.weak && !base.cast.has(v.id)) reasons.push('weakCast');
       if (det.all && !base.cast.has(v.id)) reasons.push('allMembers');
-      if (v.type === 'video' && v.durationSec <= 180 && !/#shorts/i.test(v.title)) reasons.push('typeCheck');
+      if (!v.tab && v.type === 'video' && v.durationSec <= 180 && !/#shorts/i.test(v.title)) reasons.push('typeCheck');
       const sk = seriesKey(v.title);
       let si = -1;
       if (sk && seriesCount.get(`${v.channel}|${sk}`) >= 3) {

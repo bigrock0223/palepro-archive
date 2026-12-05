@@ -19,6 +19,9 @@ const API = 'https://www.googleapis.com/youtube/v3';
 const KEY = process.env.YT_API_KEY;
 const FULL = process.argv.includes('--full');
 const REFRESH_DAYS = 25; // YouTube API規約: 保存データは30日以内に取り直す
+// チャンネルのタブごとの再生リスト（UU の代わりに UULF＝動画 / UULV＝ライブ / UUSH＝ショート）
+// プレミア公開の動画にもライブの記録が付くため、種類はタブで判定する（2026-12-05）
+const TABS = [['UULF', 'video'], ['UULV', 'live'], ['UUSH', 'short']];
 let units = 0;
 
 if (!KEY) {
@@ -79,7 +82,8 @@ async function fetchDetails(ids) {
   return out;
 }
 
-function toRecord(item, channelKey) {
+// 再取得しても、タブの種類（tab）は引き継ぐ
+function toRecord(item, channelKey, prev) {
   const live = item.liveStreamingDetails;
   const sn = item.snippet;
   const th = sn.thumbnails || {};
@@ -94,7 +98,33 @@ function toRecord(item, channelKey) {
     thumbnail: (th.medium || th.high || th.default || {}).url || '',
     desc: (sn.description || '').slice(0, 300), // 概要欄の冒頭（確認画面で表示）
     fetchedAt: new Date().toISOString(),
+    ...(prev?.tab ? { tab: prev.tab } : {}),
   };
+}
+
+// 各タブの再生リストを見て、動画に tab（video / live / short）を付ける
+// 差分: 新しい順に見て、ページ内の取得済み動画がすべて付け済みなら終了。全件の見直しは25日ごと
+async function syncTabs(channelId, db, full) {
+  let set = 0;
+  for (const [prefix, type] of TABS) {
+    const playlistId = prefix + channelId.slice(2);
+    let pageToken;
+    do {
+      let json;
+      try {
+        json = await api('playlistItems', { part: 'contentDetails', playlistId, maxResults: 50, ...(pageToken ? { pageToken } : {}) });
+      } catch (e) {
+        if (/ 404:/.test(e.message)) break; // そのタブに動画がない（例：ショートなし）
+        throw e;
+      }
+      const known = json.items.map((i) => db.videos[i.contentDetails.videoId]).filter(Boolean);
+      const done = known.length > 0 && known.every((v) => v.tab === type);
+      for (const v of known) if (v.tab !== type) { v.tab = type; set++; }
+      if (!full && done) break;
+      pageToken = json.nextPageToken;
+    } while (pageToken);
+  }
+  return set;
 }
 
 async function main() {
@@ -129,7 +159,7 @@ async function main() {
   if (noDesc.length) {
     const items = await fetchDetails(noDesc.map((v) => v.id));
     const alive = new Set(items.map((i) => i.id));
-    for (const item of items) db.videos[item.id] = toRecord(item, db.videos[item.id].channel);
+    for (const item of items) db.videos[item.id] = toRecord(item, db.videos[item.id].channel, db.videos[item.id]);
     for (const v of noDesc) if (!alive.has(v.id)) delete db.videos[v.id];
     console.log(`＋ 概要欄を補完 ${items.length} 件`);
   }
@@ -140,10 +170,21 @@ async function main() {
   if (stale.length) {
     const items = await fetchDetails(stale.map((v) => v.id));
     const alive = new Set(items.map((i) => i.id));
-    for (const item of items) db.videos[item.id] = toRecord(item, db.videos[item.id].channel);
+    for (const item of items) db.videos[item.id] = toRecord(item, db.videos[item.id].channel, db.videos[item.id]);
     for (const v of stale) if (!alive.has(v.id)) delete db.videos[v.id];
     console.log(`↻ 再取得 ${items.length} 件 / 削除 ${stale.length - items.length} 件`);
   }
+
+  // タブで種類を付ける（初回と25日ごとは全件、それ以外は新しい分だけ）
+  const tabFull = FULL || !db.tabsCheckedAt || new Date(db.tabsCheckedAt).getTime() < limit;
+  let tabSet = 0;
+  for (const ch of config.channels) {
+    const channelId = db.channelIds[ch.key];
+    if (channelId) tabSet += await syncTabs(channelId, db, tabFull);
+  }
+  if (tabFull) db.tabsCheckedAt = new Date().toISOString();
+  const noTab = Object.values(db.videos).filter((v) => !v.tab).length;
+  console.log(`▣ タブの種類 ${tabFull ? '（全件の見直し）' : ''}付けた/変えた ${tabSet} 件・どのタブにもない ${noTab} 件`);
 
   db.updatedAt = new Date().toISOString();
   await mkdir(path.dirname(OUT), { recursive: true });

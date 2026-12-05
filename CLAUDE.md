@@ -63,7 +63,7 @@ config/
   site-edits.json   確認モードの結果（確認モードが書く。手で編集しない）
   overrides.csv     予備（ほぼ未使用）
 scripts/
-  fetch.mjs         YouTube Data API v3（差分取得、25日で取り直し、概要欄冒頭300字も保存）
+  fetch.mjs         YouTube Data API v3（差分取得、25日で取り直し、概要欄冒頭300字も保存。チャンネルのタブ〈UULF＝動画／UULV＝ライブ／UUSH＝ショート〉の再生リストを見て各動画に tab を保存。初回と25日ごとは全件、ふだんは新しい分だけ）
   build.mjs         サイト用データ生成（下記）
   make-dummy.mjs    ダミーデータ作成（初期の試作用）
 tools/
@@ -77,7 +77,7 @@ public/
 
 ## build.mjs の決まりごと
 
-- **種類**：`live`（配信）/ `video`（動画）/ `short`（3分以内 or #shorts）。土台の type（配信/動画/ショート）があれば優先
+- **種類**：優先順位は 確認モードの修正 ＞ **YouTube のタブ（videos.json の tab。2026-12-05 追加。プレミア公開も「動画」になる）** ＞ 土台の type ＞ 自動判定（`live`＝ライブの記録あり / `short`＝3分以内 or #shorts / `video`）。どのタブにもない動画（メンバー限定など）だけ土台・自動判定
 - **ジャンル**：土台に genres があればそれだけ（キーワード判定は使わない）。なければ `genre-rules.json`。どれにも当たらなければ「その他」
   - ジャンルのキーワード照合は NFKC＋小文字化＋**ひらがな・カタカナを同一視**
 - **出演者(p)・ユニット(u)**：土台に cast/units があればそれ、なければ `cast.json` で自動判定
