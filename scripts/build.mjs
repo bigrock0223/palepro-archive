@@ -198,7 +198,7 @@ const descChunk = (id) => { let h = 0; for (const ch of id) h = (h * 31 + ch.cha
 
 async function main() {
   const { channels } = await readJson('config/channels.json');
-  const { rules, fallback } = await readJson('config/genre-rules.json');
+  const { rules, fallback, groups: ruleGroups = {} } = await readJson('config/genre-rules.json');
   const db = await readJson('data/videos.json');
   const overrides = await loadOverrides();
   const excel = await loadExcel();
@@ -289,11 +289,24 @@ async function main() {
   // ジャンルの並び順: Excelの列順 → 自動判定ルールにしかないジャンル → その他
   const genreOrder = [...new Set([...excel.order, ...edits.newGenres.map((g) => g.name).filter(Boolean), ...rules.map((r) => r.genre), fallback])];
   for (const v of videos) for (const g of v.m) if (!genreOrder.includes(g)) genreOrder.push(g);
+  // 枠（例：衣装）: 確認モードで追加したジャンルのうち group が付いたものは、ジャンル欄ではなく別の欄に出す
+  // 動画のジャンル配列（g/m）には今までどおり入れておき、サイト側で欄を分ける
+  // 枠の中身は genre-rules.json の groups（Excel に取り込んだ後もここに残る）と、site-edits.json の newGenres[].group を合わせたもの
+  const groups = [];
+  const addToGroup = (group, name) => {
+    let gr = groups.find((x) => x.name === group);
+    if (!gr) groups.push(gr = { name: group, genres: [] });
+    if (!gr.genres.includes(name)) gr.genres.push(name);
+  };
+  for (const [group, names] of Object.entries(ruleGroups)) if (!group.startsWith('_')) for (const n of names) addToGroup(group, n);
+  for (const g of edits.newGenres) if (g.name && g.group) addToGroup(g.group, g.name);
+  const grouped = new Set(groups.flatMap((x) => x.genres));
 
   const out = {
     updatedAt: db.updatedAt,
     channels: channels.map(({ key, name, color, gradient, ring }) => ({ key, name, color, ...(gradient ? { gradient } : {}), ...(ring ? { ring } : {}) })),
-    genres: genreOrder,
+    genres: genreOrder.filter((g) => !grouped.has(g)),
+    groups,                                   // [{ name: '衣装', genres: ['水着', ...] }]
     units: castRules ? castRules.units.map((x) => x.name) : [],
     graduates: castRules ? castRules.graduates : [],
     videos,
@@ -306,6 +319,7 @@ async function main() {
     builtAt: new Date().toISOString(),
     excelGenres: excel.order,                 // Excelのジャンル列（確認画面のボタンの並び順）
     newGenres: edits.newGenres,
+    groups,                                   // 枠（衣装など）。確認モードで別の欄に出す
     reviewed: review.reviewed,                // ビルド時点で確認済みの動画（Excel「確認済」＋確認画面）
     base: review.base,                        // 確認画面で修正した動画の、修正前の状態（「元に戻す」用）
     series: review.series,                    // [チャンネル, シリーズ名]

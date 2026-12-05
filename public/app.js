@@ -18,22 +18,30 @@
   // ---- 日本時間に変換して前計算 ----
   const JST = 9 * 3600e3;
   const pad = (n) => String(n).padStart(2, '0');
+  // 衣装の枠: 確認モードで「衣装」として追加したジャンル。ジャンル欄ではなく「衣装」欄に出す
+  const COSTUMES = (DATA.groups || []).find((x) => x.name === '衣装')?.genres || [];
+  const isCostume = (g) => COSTUMES.includes(g);
+  const FALLBACK = 'その他';
   const videos = DATA.videos.map((v) => {
     const ms = Date.parse(v.s);
     const j = new Date(ms + JST);
+    const gs = [...v.m, ...v.g];
+    const genres = gs.filter((g) => !isCostume(g));
     return {
       ...v, ms,
       day: `${j.getUTCFullYear()}-${pad(j.getUTCMonth() + 1)}-${pad(j.getUTCDate())}`,
       label: `${j.getUTCFullYear()}/${pad(j.getUTCMonth() + 1)}/${pad(j.getUTCDate())}(${'日月火水木金土'[j.getUTCDay()]}) ${pad(j.getUTCHours())}:${pad(j.getUTCMinutes())}`,
       norm: normalize(v.t),
-      all: [...v.m, ...v.g],
+      // ジャンル（衣装を除く）。衣装しか付いていない動画はジャンル欄では「その他」
+      all: genres.length ? genres : [FALLBACK],
+      cos: gs.filter(isCostume),
     };
   });
 
   // ---- 状態（URLのクエリと同期）----
   // members: 出演者（公式はチャンネル）/ memberAnd: 全員出演 / ownerOnly: チャンネルの持ち主で絞る / units: ユニット
   // view: 表示のしかた（list / card）。スマホは常にリスト
-  const INITIAL = { q: '', members: [], memberAnd: false, memberOnly: false, ownerOnly: false, units: [], genres: [], genreAnd: false, from: '', to: '', len: '', type: '', sort: 'new', view: 'list' };
+  const INITIAL = { q: '', members: [], memberAnd: false, memberOnly: false, ownerOnly: false, units: [], genres: [], genreAnd: false, costumes: [], from: '', to: '', len: '', type: '', sort: 'new', view: 'list' };
   const state = { ...INITIAL };
   let page = 1;
   let genresOpen = false;
@@ -48,6 +56,10 @@
     state.units = (p.get('unit') || '').split(',').filter(Boolean);
     state.genres = (p.get('genre') || '').split(',').filter(Boolean);
     state.genreAnd = p.get('and') === '1';
+    state.costumes = (p.get('costume') || '').split(',').filter(Boolean);
+    // 衣装に移したジャンル（以前は genre= で共有されていたもの）は衣装の条件として読む
+    for (const g of state.genres.filter(isCostume)) if (!state.costumes.includes(g)) state.costumes.push(g);
+    state.genres = state.genres.filter((g) => !isCostume(g));
     for (const k of ['from', 'to', 'len', 'type']) state[k] = p.get(k) || '';
     // 長さは選択肢にある値だけ受け付ける（以前の区切りで共有されたURLは「指定なし」に）
     if (![...document.querySelectorAll('#len option')].some((o) => o.value === state.len)) state.len = '';
@@ -65,6 +77,7 @@
     if (state.units.length) p.set('unit', state.units.join(','));
     if (state.genres.length) p.set('genre', state.genres.join(','));
     if (state.genreAnd) p.set('and', '1');
+    if (state.costumes.length) p.set('costume', state.costumes.join(','));
     for (const k of ['from', 'to', 'len', 'type']) if (state[k]) p.set(k, state[k]);
     if (state.sort !== 'new') p.set('sort', state.sort);
     if (state.view !== 'list') p.set('view', state.view);
@@ -97,6 +110,8 @@
         const ok = state.genreAnd ? state.genres.every((g) => v.all.includes(g)) : state.genres.some((g) => v.all.includes(g));
         if (!ok) return false;
       }
+      // 衣装は「選んだどれかを含む」（ジャンルの条件とは「かつ」）
+      if (state.costumes.length && !state.costumes.some((g) => v.cos.includes(g))) return false;
       if (state.from && v.day < state.from) return false;
       if (state.to && v.day > state.to) return false;
       if (state.len && !(v.d >= lmin && v.d < lmax)) return false;
@@ -127,8 +142,10 @@
       ? `<img loading="lazy" src="${esc(v.th)}" alt="" onerror="this.remove()">`
       : `<span class="noimg">${esc(ch.name)}</span>`;
     const tags = [
-      ...v.m.map((g) => `<button type="button" class="tag manual" data-genre="${esc(g)}" title="手動で付けたジャンル（押すとこのジャンルで絞り込み）">${esc(g)}</button>`),
-      ...v.g.map((g) => `<button type="button" class="tag" data-genre="${esc(g)}" title="自動判定のジャンル（押すとこのジャンルで絞り込み）">${esc(g)}</button>`),
+      ...v.m.filter((g) => !isCostume(g)).map((g) => `<button type="button" class="tag manual" data-genre="${esc(g)}" title="手動で付けたジャンル（押すとこのジャンルで絞り込み）">${esc(g)}</button>`),
+      ...v.g.filter((g) => !isCostume(g)).map((g) => `<button type="button" class="tag" data-genre="${esc(g)}" title="自動判定のジャンル（押すとこのジャンルで絞り込み）">${esc(g)}</button>`),
+      // 衣装は「衣装:水着」のように出す
+      ...v.cos.map((g) => `<button type="button" class="tag" data-costume="${esc(g)}" title="衣装（押すとこの衣装で絞り込み）">衣装:${esc(g)}</button>`),
     ].join('');
     const ty = TYPE_LABEL[v.ty] || '';
     return `<li class="item">
@@ -156,11 +173,12 @@
 
   // 絞り込み欄の選択肢（件数は全体の件数。シンプルさ優先）
   function renderChoices() {
-    const mCount = {}, gCount = {}, uCount = {}, tCount = { '': videos.length };
+    const mCount = {}, gCount = {}, cCount = {}, uCount = {}, tCount = { '': videos.length };
     for (const v of videos) {
       if (state.ownerOnly || v.c === 'official') mCount[v.c] = (mCount[v.c] || 0) + 1;
       if (!state.ownerOnly) for (const k of v.p) mCount[k] = (mCount[k] || 0) + 1;
       for (const g of v.all) gCount[g] = (gCount[g] || 0) + 1;
+      for (const g of v.cos) cCount[g] = (cCount[g] || 0) + 1;
       for (const u of v.u) uCount[u] = (uCount[u] || 0) + 1;
       tCount[v.ty] = (tCount[v.ty] || 0) + 1;
     }
@@ -182,6 +200,10 @@
       `<label><input type="checkbox" value="${esc(g)}" ${state.genres.includes(g) ? 'checked' : ''}><span class="name">${esc(g)}</span><span class="n">${num(gCount[g])}</span></label>`).join('');
     $('genreMore').hidden = genres.length <= GENRE_SHOW;
     $('genreMore').textContent = genresOpen ? '少なく表示' : `すべて表示（${genres.length}）`;
+    const costumes = COSTUMES.filter((g) => cCount[g]);
+    $('costumes').innerHTML = costumes.map((g) =>
+      `<label><input type="checkbox" value="${esc(g)}" ${state.costumes.includes(g) ? 'checked' : ''}><span class="name">${esc(g)}</span><span class="n">${num(cCount[g])}</span></label>`).join('');
+    $('costumeField').hidden = !costumes.length;
   }
 
   // 表示するページ番号: 1 … 4 5 [6] 7 8 … 20
@@ -222,12 +244,13 @@
     $('pager').innerHTML = renderPager(total, res.length, start);
     $('empty').hidden = res.length > 0;
     for (const b of $('viewSwitch').querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === state.view);
-    const active = (state.q ? 1 : 0) + state.members.length + state.units.length + state.genres.length
+    const active = (state.q ? 1 : 0) + state.members.length + state.units.length + state.genres.length + state.costumes.length
       + (state.type ? 1 : 0) + (state.len ? 1 : 0) + (state.from || state.to ? 1 : 0);
     $('filterToggleText').textContent = active ? `絞り込み（${active}）` : '絞り込み';
     $('filterDone').textContent = `${num(res.length)}件を表示`;
     for (const el of document.querySelectorAll('#members input')) el.checked = state.members.includes(el.value);
     for (const el of document.querySelectorAll('#genres input')) el.checked = state.genres.includes(el.value);
+    for (const el of document.querySelectorAll('#costumes input')) el.checked = state.costumes.includes(el.value);
     for (const el of document.querySelectorAll('#types input')) el.checked = state.type === el.value;
     for (const el of document.querySelectorAll('#units .chip')) el.setAttribute('aria-pressed', state.units.includes(el.dataset.unit));
     writeUrl(push);
@@ -274,6 +297,7 @@
   $('ownerOnly').addEventListener('change', (e) => { state.ownerOnly = e.target.checked; syncInputs(); renderChoices(); update(); });
   $('members').addEventListener('change', (e) => { if (e.target.type === 'checkbox') { state.members = toggle(state.members, e.target.value); update(); } });
   $('genres').addEventListener('change', (e) => { if (e.target.type === 'checkbox') { state.genres = toggle(state.genres, e.target.value); update(); } });
+  $('costumes').addEventListener('change', (e) => { if (e.target.type === 'checkbox') { state.costumes = toggle(state.costumes, e.target.value); update(); } });
   $('units').addEventListener('click', (e) => { const b = e.target.closest('[data-unit]'); if (b) { state.units = toggle(state.units, b.dataset.unit); update(); } });
   $('genreMore').addEventListener('click', () => { genresOpen = !genresOpen; renderChoices(); });
   $('viewSwitch').addEventListener('click', (e) => {
@@ -284,6 +308,7 @@
     // 一覧の中のジャンル・出演者・ユニットを押すと、その条件を追加
     const b = e.target.closest('.tag, .cast, .unit'); if (!b) return;
     if (b.dataset.genre && !state.genres.includes(b.dataset.genre)) state.genres = [...state.genres, b.dataset.genre];
+    if (b.dataset.costume && !state.costumes.includes(b.dataset.costume)) state.costumes = [...state.costumes, b.dataset.costume];
     if (b.dataset.member && !state.members.includes(b.dataset.member)) state.members = [...state.members, b.dataset.member];
     if (b.dataset.unit && !state.units.includes(b.dataset.unit)) state.units = [...state.units, b.dataset.unit];
     renderChoices(); update(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -309,7 +334,7 @@
   });
   window.addEventListener('popstate', () => { readUrl(); syncInputs(); renderChoices(); render(); });
   const reset = () => {
-    Object.assign(state, INITIAL, { members: [], units: [], genres: [], view: state.view });
+    Object.assign(state, INITIAL, { members: [], units: [], genres: [], costumes: [], view: state.view });
     syncInputs(); renderChoices(); update();
   };
   $('reset').addEventListener('click', reset);

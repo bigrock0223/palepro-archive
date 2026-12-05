@@ -6,7 +6,7 @@
   <title>パレサーチ ― パレプロ アーカイブ検索（非公式ファンサイト）</title>
   <!-- 検索サイト専用の見た目（B案）。確認モードは style.css を使う -->
   <!-- ?v= は変更のたびに日付を変える（ブラウザに古いファイルを使わせないため） -->
-  <link rel="stylesheet" href="search.css?v=20261205a">
+  <link rel="stylesheet" href="search.css?v=20261205b">
 </head>
 <body>
   <header class="site-header">
@@ -98,6 +98,14 @@
           </div>
         </fieldset>
 
+        <fieldset class="box" id="costumeField" hidden>
+          <legend class="sr">衣装</legend>
+          <div class="box-head" aria-hidden="true">衣装</div>
+          <div class="box-body">
+            <div class="checklist" id="costumes"></div>
+          </div>
+        </fieldset>
+
         <fieldset class="box">
           <legend class="sr">長さ・配信日</legend>
           <div class="box-head" aria-hidden="true">長さ・配信日</div>
@@ -140,6 +148,6 @@
   </footer>
 
   <script src="data/archives.js"></script>
-  <script src="app.js?v=20261205a"></script>
+  <script src="app.js?v=20261205b"></script>
 </body>
 </html>

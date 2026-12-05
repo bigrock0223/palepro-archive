@@ -137,6 +137,10 @@ names = {r['genre'] for r in rules['rules']}
 for g in new_genres:
     if g.get('name') and g.get('keywords') and g['name'] not in names:
         rules['rules'].append({'genre': g['name'], 'keywords': g['keywords']})
+    # 枠（衣装など）の印は genre-rules.json の groups に移す（site-edits.json を空にしても消えないように）
+    if g.get('name') and g.get('group'):
+        lst = rules.setdefault('groups', {}).setdefault(g['group'], [])
+        if g['name'] not in lst: lst.append(g['name'])
 json.dump(rules, open(rules_path, 'w', encoding='utf8'), ensure_ascii=False, indent=2)
 
 wb.save(out)

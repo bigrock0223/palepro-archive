@@ -55,11 +55,18 @@
     for (const g of [...(R.newGenres || []), ...(remote.data.newGenres || []), ...(pending.newGenres || [])]) if (g && g.name) m.set(g.name, g);
     return [...m.values()];
   };
+  // 衣装の枠: newGenres のうち group が「衣装」のもの。データ上はジャンルと同じ配列（genres）に入る
+  // （Excel に取り込んだ後は genre-rules.json の groups に残り、ビルドで R.groups に入る）
+  const costumeList = () => [...new Set([
+    ...((R.groups || []).find((x) => x.name === '衣装')?.genres || []),
+    ...allNewGenres().filter((g) => g.group === '衣装').map((g) => g.name),
+  ])];
   const genreList = () => {
+    const cos = new Set(costumeList());
     const names = [...(R.excelGenres || [])];
     for (const g of allNewGenres()) if (!names.includes(g.name)) names.push(g.name);
     for (const g of D.genres) if (g !== FALLBACK && !names.includes(g) && D.videos.some((v) => v.g.includes(g) || v.m.includes(g))) names.push(g);
-    return names;
+    return names.filter((g) => !cos.has(g));
   };
 
   // 修正前（Excel・自動判定）の状態
@@ -327,11 +334,13 @@
     const tyHtml = ['live', 'video', 'short'].map((t) => chip('type', t, TYPE_LABEL[t], draft.ty === t, draft.ty === t && b.ty !== t)).join('');
     const gHtml = genreList().map((g) => chip('genre', g, g, draft.g.includes(g), draft.g.includes(g) !== b.g.includes(g))).join('')
       + '<button type="button" class="rv-chip newg" id="newGenreBtn">＋新しいジャンル</button>';
+    const cHtml = costumeList().map((g) => chip('genre', g, g, draft.g.includes(g), draft.g.includes(g) !== b.g.includes(g))).join('');
     const pHtml = memberKeys.map((k) => chip('cast', k, shortName(chMap[k]), draft.p.includes(k), draft.p.includes(k) !== b.p.includes(k), chStyle(chMap[k]))).join('');
     const uHtml = units.map((u) => chip('unit', u, u, draft.u.includes(u), draft.u.includes(u) !== b.u.includes(u))).join('');
     $('editPane').innerHTML = `
       <div class="rv-box"><h3>種類</h3><div class="rv-chips rv-type">${tyHtml}</div></div>
       <div class="rv-box"><h3>ジャンル</h3><div class="rv-chips">${gHtml}</div></div>
+      ${cHtml ? `<div class="rv-box"><h3>衣装</h3><div class="rv-chips">${cHtml}</div></div>` : ''}
       <div class="rv-box"><h3>出演者</h3><div class="rv-chips">${pHtml}</div></div>
       <div class="rv-box"><h3>ユニット</h3><div class="rv-chips">${uHtml}</div></div>`;
   }
@@ -438,6 +447,7 @@
     $('bulkPane').innerHTML = `
       <div class="rv-box"><h3>種類</h3><select id="bulkType"><option value="">変更しない</option><option value="live">配信</option><option value="video">動画</option><option value="short">ショート</option></select></div>
       <div class="rv-box"><h3>ジャンル</h3><div class="rv-chips">${genreList().map((g) => c3('genre', 'g', g, g)).join('')}<button type="button" class="rv-chip newg" id="newGenreBtn2">＋新しいジャンル</button></div></div>
+      ${costumeList().length ? `<div class="rv-box"><h3>衣装</h3><div class="rv-chips">${costumeList().map((g) => c3('genre', 'g', g, g)).join('')}</div></div>` : ''}
       <div class="rv-box"><h3>出演者</h3><div class="rv-chips">${memberKeys.map((k) => c3('cast', 'p', k, shortName(chMap[k]), chStyle(chMap[k]))).join('')}</div></div>
       <div class="rv-box"><h3>ユニット</h3><div class="rv-chips">${units.map((u) => c3('unit', 'u', u, u)).join('')}</div></div>`;
     $('bulkType').value = bulk.ty;
@@ -466,12 +476,13 @@
   }
 
   // ---- 新しいジャンル ----
-  function existsGenre(name) { const n = norm(name); return genreList().some((g) => norm(g) === n); }
+  function existsGenre(name) { const n = norm(name); return [...genreList(), ...costumeList()].some((g) => norm(g) === n); }
   const FIXED = ['配信日時', 'メンバー', '種類', '長さ', 'タイトル', '確認済', 'メモ', '動画ID', 'URL', 'その他'];
   function openNewGenre(fromGrid) {
     openModal(`<h2>新しいジャンルを追加</h2>
       <div class="rv-form">
-        <label>ジャンル名<input type="text" id="ngName" placeholder="例：料理"></label>
+        <label>追加先<select id="ngGroup"><option value="">ジャンル</option><option value="衣装">衣装（水着・メイド など）</option></select></label>
+        <label>名前<input type="text" id="ngName" placeholder="例：料理（衣装なら チャイナ服 など）"></label>
         <label>自動判定用のキーワード（任意・「、」かスペース区切り）<input type="text" id="ngKw" placeholder="例：料理、クッキング、手作り"></label>
         <p class="rv-hint">キーワードを入れると、新着動画にもこのジャンルが自動で付きます。追加したあと、キーワードで過去の動画を探して、まとめて付けることもできます。</p>
         <div class="rv-err" id="ngErr"></div>
@@ -482,11 +493,12 @@
       const name = $('ngName').value.trim();
       const kws = $('ngKw').value.split(/[、,，\s]+/).map((x) => x.trim()).filter(Boolean);
       let err = '';
-      if (!name) err = 'ジャンル名を入れてください。';
-      else if (existsGenre(name)) err = '同じ名前のジャンルがすでにあります。';
-      else if (/^(出演|ユニット)[:：]/.test(name) || FIXED.includes(name)) err = 'この名前はジャンル名に使えません。';
+      const group = $('ngGroup').value;
+      if (!name) err = '名前を入れてください。';
+      else if (existsGenre(name)) err = '同じ名前のジャンル・衣装がすでにあります。';
+      else if (/^(出演|ユニット)[:：]/.test(name) || FIXED.includes(name)) err = 'この名前は使えません。';
       if (err) { $('ngErr').textContent = err; return; }
-      pending.newGenres = [...(pending.newGenres || []), { name, keywords: kws, added: today() }];
+      pending.newGenres = [...(pending.newGenres || []), { name, keywords: kws, ...(group ? { group } : {}), added: today() }];
       undoStack.push({ newGenre: name, label: 'ジャンル追加' });
       persistPending();
       if (!fromGrid && draft) { draft.g = [...draft.g, name]; renderEdit(); }
@@ -497,7 +509,7 @@
 
   // ---- キーワードで探してまとめて付ける ----
   function openFinder(genre, kw = '') {
-    const opts = genreList().map((g) => `<option ${g === genre ? 'selected' : ''}>${esc(g)}</option>`).join('');
+    const opts = [...genreList(), ...costumeList()].map((g) => `<option ${g === genre ? 'selected' : ''}>${esc(g)}</option>`).join('');
     openModal(`<h2>キーワードで探して付ける</h2>
       <div class="rv-form">
         <label>付けるジャンル<select id="fdGenre">${opts}</select></label>
