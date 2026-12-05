@@ -142,3 +142,11 @@ body.review { padding-bottom: 40px; }
   .rv-filters input[type=search], #findBtn { grid-column: 1 / -1; }
   .rv-progress .bar { width: 80px; }
 }
+
+/* ジャンル・衣装の並び替え（確認モード） */
+.rv-form h3 { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.rv-sort { max-height: 40vh; }
+.rv-sort li { align-items: center; padding: 4px 8px; }
+.rv-sort .nm { flex: 1; min-width: 0; }
+.rv-btn.sm { padding: 4px 8px; font-size: 12px; }
+.rv-btn.sm:disabled { opacity: 0.4; cursor: default; }

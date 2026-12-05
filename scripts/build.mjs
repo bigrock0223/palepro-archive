@@ -116,12 +116,13 @@ async function loadExcel() {
 // 書かれている項目だけを上書きする（書かれていない項目は Excel・自動判定のまま）
 async function loadSiteEdits() {
   const file = path.join(ROOT, 'config/site-edits.json');
-  const empty = { newGenres: [], videos: {} };
+  const empty = { newGenres: [], videos: {}, genreOrder: [] };
   if (!existsSync(file)) return empty;
   const txt = (await readFile(file, 'utf8')).trim();
   if (!txt) return empty;
   const d = JSON.parse(txt);
-  const out = { newGenres: Array.isArray(d.newGenres) ? d.newGenres : [], videos: d.videos || {} };
+  // genreOrder: 確認モードの「並び替え」で決めたジャンル・衣装の並び順（Excel の列の順より優先）
+  const out = { newGenres: Array.isArray(d.newGenres) ? d.newGenres : [], videos: d.videos || {}, genreOrder: Array.isArray(d.genreOrder) ? d.genreOrder : [] };
   console.log(`確認画面の修正: ${Object.keys(out.videos).length} 件 / 追加ジャンル ${out.newGenres.length} 個`);
   return out;
 }
@@ -301,6 +302,14 @@ async function main() {
   for (const [group, names] of Object.entries(ruleGroups)) if (!group.startsWith('_')) for (const n of names) addToGroup(group, n);
   for (const g of edits.newGenres) if (g.name && g.group) addToGroup(g.group, g.name);
   const grouped = new Set(groups.flatMap((x) => x.genres));
+  // 確認モードで並び替えていれば、その順に並べる（一覧にないジャンルは元の順のまま後ろへ。「その他」は常に最後）
+  if (edits.genreOrder.length) {
+    const rank = (g) => { const i = edits.genreOrder.indexOf(g); return i < 0 ? Infinity : i; };
+    const byRank = (list) => list.map((g, i) => [g, i]).sort((a, b) => (rank(a[0]) - rank(b[0])) || (a[1] - b[1])).map(([g]) => g);
+    const rest = byRank(genreOrder.filter((g) => g !== fallback));
+    genreOrder.length = 0; genreOrder.push(...rest, fallback);
+    for (const gr of groups) gr.genres = byRank(gr.genres);
+  }
 
   const out = {
     updatedAt: db.updatedAt,
@@ -318,6 +327,7 @@ async function main() {
   const reviewOut = {
     builtAt: new Date().toISOString(),
     excelGenres: excel.order,                 // Excelのジャンル列（確認画面のボタンの並び順）
+    genreOrder: edits.genreOrder,             // 確認モードで決めた並び順（あれば優先）
     newGenres: edits.newGenres,
     groups,                                   // 枠（衣装など）。確認モードで別の欄に出す
     reviewed: review.reviewed,                // ビルド時点で確認済みの動画（Excel「確認済」＋確認画面）

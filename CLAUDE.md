@@ -155,11 +155,13 @@ public/
 
 - 鍵：GitHub の fine-grained personal access token（対象は `palepro-archive` のみ、Contents: Read and write、**期限 2027-02-21**）。ブラウザの localStorage（`palepro-review-config`）にだけ保存
 - 1件ずつ（OK → 次へ）／一覧で一括／前の動画と同じ／Excel・自動判定に戻す／シリーズ一括（**ジャンルとユニットだけ**適用、出演者・種類は個別）
+- 並び替え（ジャンル・衣装の欄の「並び替え」ボタン。一番上へ／↑／↓で動かし「この順にする」）→ site-edits.json の `genreOrder` に保存。検索サイト・確認モードの並び順は genreOrder ＞ Excel の列の順 ＞ 追加順。一覧にないジャンルは元の順で後ろ、「その他」は常に最後。`import_site_edits.py` は genreOrder を残す
 - ＋新しいジャンル（追加先を「ジャンル／衣装」から選ぶ。キーワード任意）→ キーワードで探して過去の動画にまとめて付与。改名・削除・統合は Excel か依頼で行う
 - 20件ごと・2分ごとに自動保存。GitHub Contents API で `config/site-edits.json` を PUT（sha で競合を検知して最大3回やり直し）
 - site-edits.json の形式：
   ```json
-  { "newGenres": [{"name":"料理","keywords":["料理"],"added":"2026-11-23"}, {"name":"水着","keywords":[],"group":"衣装","added":"2026-11-23"}],
+  { "genreOrder": ["歌枠","ゲーム","…"],
+    "newGenres": [{"name":"料理","keywords":["料理"],"added":"2026-11-23"}, {"name":"水着","keywords":[],"group":"衣装","added":"2026-11-23"}],
     "videos": { "動画ID": {"reviewed":"2026-11-23","type":"動画","genres":[],"cast":["クララ"],"units":["Sputrip"]} } }
   ```
 - 保存後の反映は、自動更新（数分）＋ GitHub Pages のキャッシュ（最大10分）。すぐ見たいときは Ctrl+F5

@@ -146,6 +146,8 @@ json.dump(rules, open(rules_path, 'w', encoding='utf8'), ensure_ascii=False, ind
 wb.save(out)
 # 5) 取り込めた分を site-edits.json から消す
 rest = {'newGenres': [], 'videos': {k: v for k, v in videos.items() if k in missing}}
+# 確認モードで決めた並び順（genreOrder）は Excel に書く先がないので、site-edits.json に残す
+order = edits.get('genreOrder') or []
 with open(edits_path, 'w', encoding='utf8') as f:
-    f.write('{\n  "newGenres": [],\n  "videos": {' + ','.join(f'\n    {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False, separators=(",", ":"))}' for k, v in rest['videos'].items()) + ('\n  ' if rest['videos'] else '') + '}\n}\n')
+    f.write('{\n' + (f'  "genreOrder": {json.dumps(order, ensure_ascii=False)},\n' if order else '') + '  "newGenres": [],\n  "videos": {' + ','.join(f'\n    {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False, separators=(",", ":"))}' for k, v in rest['videos'].items()) + ('\n  ' if rest['videos'] else '') + '}\n}\n')
 print(f'取り込み {len(done)} 件 / Excel未登録で残した分 {len(missing)} 件 / 追加した列: {", ".join(added_cols) or "なし"}')
