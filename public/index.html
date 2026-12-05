@@ -6,7 +6,7 @@
   <title>パレサーチ ― パレプロ アーカイブ検索（非公式ファンサイト）</title>
   <!-- 検索サイト専用の見た目（B案）。確認モードは style.css を使う -->
   <!-- ?v= は変更のたびに日付を変える（ブラウザに古いファイルを使わせないため） -->
-  <link rel="stylesheet" href="search.css?v=20261205e">
+  <link rel="stylesheet" href="search.css?v=20261205f">
 </head>
 <body>
   <header class="site-header">
@@ -22,6 +22,7 @@
       </form>
       <p class="updated" id="updated"></p>
     </div>
+    <p class="site-note">Palette Project の配信アーカイブを探せる、ファンによる非公式サイトです。公式・運営会社とは関係ありません。<button type="button" class="about-open" data-about>このサイトについて</button></p>
     <div class="palette-line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </header>
 
@@ -145,10 +146,35 @@
   <footer class="site-footer">
     <p class="updated-foot" id="updatedFoot"></p>
     当サイトは Palette Project の非公式ファンサイトです。動画情報は YouTube Data API を利用して取得しています。
+    <button type="button" class="about-open" data-about>このサイトについて</button>
     <a id="reviewLink" href="review.html" hidden>確認モード</a>
   </footer>
 
+  <dialog class="about" id="about" aria-labelledby="aboutTitle">
+    <div class="about-head">
+      <h2 id="aboutTitle">このサイトについて</h2>
+      <button type="button" class="about-close" id="aboutClose" aria-label="閉じる">×</button>
+    </div>
+    <div class="about-body">
+      <p>パレサーチは、Palette Project（パレプロ）のメンバー・公式チャンネルの配信や動画のアーカイブを、メンバー・ユニット・ジャンル・衣装・配信日などで探せるサイトです。</p>
+      <h3>非公式のファンサイトです</h3>
+      <p>ファンが個人で作っている非公式サイトです。Palette Project 公式・運営会社とは関係ありません。このサイトの内容について、公式へのお問い合わせはご遠慮ください。</p>
+      <h3>権利について</h3>
+      <p>動画・サムネイル・名称などの権利は、各権利者に帰属します。サムネイルは YouTube の画像をそのまま表示しています。</p>
+      <h3>ジャンル・出演者について</h3>
+      <p>ジャンル・出演者・ユニット・衣装は、タイトルからの自動判定と手作業で付けています。間違いや付け漏れがある場合があります。</p>
+      <h3>更新について</h3>
+      <p>動画の情報は YouTube Data API を使い、約3時間ごとに自動で取得しています。削除・非公開になった動画は、順次一覧から消えます。</p>
+      <h3>公式サイト</h3>
+      <ul>
+        <li><a href="https://paletteproject.jp/" target="_blank" rel="noopener">Palette Project 公式サイト</a></li>
+        <li><a href="https://paletteproject.jp/guidelines" target="_blank" rel="noopener">二次創作ガイドライン</a></li>
+      </ul>
+    </div>
+    <div class="about-foot"><button type="button" class="about-ok" id="aboutOk">閉じる</button></div>
+  </dialog>
+
   <script src="data/archives.js"></script>
-  <script src="app.js?v=20261205e"></script>
+  <script src="app.js?v=20261205f"></script>
 </body>
 </html>

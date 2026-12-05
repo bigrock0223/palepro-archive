@@ -373,6 +373,12 @@
   };
   $('pager').addEventListener('click', onPager);
   $('pagerTop').addEventListener('click', onPager);
+  // 「このサイトについて」の小窓（ヘッダーとフッターのボタンから開く。外側を押しても閉じる）
+  const about = $('about');
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-about]')) about.showModal(); });
+  $('aboutClose').addEventListener('click', () => about.close());
+  $('aboutOk').addEventListener('click', () => about.close());
+  about.addEventListener('click', (e) => { if (e.target === about) about.close(); });
   window.addEventListener('popstate', () => { readUrl(); syncInputs(); renderChoices(); render(); });
   const reset = () => {
     Object.assign(state, INITIAL, { members: [], units: [], genres: [], costumes: [], view: state.view });
