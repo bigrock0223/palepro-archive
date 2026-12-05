@@ -242,6 +242,8 @@
     $('list').className = `items ${state.view}`;
     $('list').innerHTML = res.slice(start, start + PAGE).map(item).join('');
     $('pager').innerHTML = renderPager(total, res.length, start);
+    // 上のページ番号は、2ページ以上あるときだけ（1ページなら件数の行と同じ内容になるため）
+    $('pagerTop').innerHTML = total > 1 ? $('pager').innerHTML : '';
     $('empty').hidden = res.length > 0;
     for (const b of $('viewSwitch').querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === state.view);
     const active = (state.q ? 1 : 0) + state.members.length + state.units.length + state.genres.length + state.costumes.length
@@ -362,11 +364,13 @@
   $('filterClose').addEventListener('click', () => openFilters(false));
   $('filterDone').addEventListener('click', () => { openFilters(false); window.scrollTo({ top: 0 }); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('filters').classList.contains('open')) openFilters(false); });
-  $('pager').addEventListener('click', (e) => {
+  const onPager = (e) => {
     const b = e.target.closest('[data-page]'); if (!b || b.disabled) return;
     page = Number(b.dataset.page); render(true);
     scrollToResults();
-  });
+  };
+  $('pager').addEventListener('click', onPager);
+  $('pagerTop').addEventListener('click', onPager);
   window.addEventListener('popstate', () => { readUrl(); syncInputs(); renderChoices(); render(); });
   const reset = () => {
     Object.assign(state, INITIAL, { members: [], units: [], genres: [], costumes: [], view: state.view });

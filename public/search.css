@@ -145,6 +145,7 @@ select, input[type=date] {
 /* ページ番号 */
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; flex-wrap: wrap; }
 .pager:empty { display: none; }
+.pager.top { border-bottom: 1px solid var(--line); }
 .pager .info { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .pager .nums { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
 .pager button { min-width: 36px; height: 36px; padding: 0 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; font-variant-numeric: tabular-nums; }
@@ -256,6 +257,7 @@ select, input[type=date] {
   .items.list .sub, .items.card .sub { display: flex; }
 
   .pager { padding: 16px; }
+  .pager.top { padding: 8px 16px; border-bottom: none; }
   .pager .info, .pager .nums { display: none; }
   .pager .spnav { display: contents; }
   .pager .spnav button { height: 44px; padding: 0 16px; }
