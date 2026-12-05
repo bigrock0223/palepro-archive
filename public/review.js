@@ -1,5 +1,5 @@
 // 確認モード（review.html）
-// 自動判定・Excel の結果を1件ずつ（または一覧でまとめて）確認し、結果を GitHub の config/site-edits.json に保存する。
+// 土台（base-tags.json）・自動判定の結果を1件ずつ（または一覧でまとめて）確認し、結果を GitHub の config/site-edits.json に保存する。
 // 保存には、このブラウザにだけ保存した GitHub の鍵（fine-grained personal access token）を使う。
 (() => {
   const D = window.PALEPRO_DATA;
@@ -56,7 +56,7 @@
     return [...m.values()];
   };
   // 衣装の枠: newGenres のうち group が「衣装」のもの。データ上はジャンルと同じ配列（genres）に入る
-  // （Excel に取り込んだ後は genre-rules.json の groups に残り、ビルドで R.groups に入る）
+  // （genre-rules.json の groups に書いたものも、ビルドで R.groups に入る）
   // 並び順: 確認モードの「並び替え」で決めた順（保存待ち → GitHub → ビルド時点の順）。一覧にないものは元の順のまま後ろへ
   const currentOrder = () => pending.genreOrder || remote.data.genreOrder || R.genreOrder || [];
   const byOrder = (list) => {
@@ -76,7 +76,7 @@
     return byOrder(names.filter((g) => !cos.has(g)));
   };
 
-  // 修正前（Excel・自動判定）の状態
+  // 修正前（土台・自動判定）の状態
   function baseOf(id) {
     if (R.base && R.base[id]) return R.base[id];
     const v = byId.get(id);

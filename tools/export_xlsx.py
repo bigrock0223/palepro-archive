@@ -1,104 +1,81 @@
-# 現在の判定結果（archives.js）から config/genres.xlsx を作る
+# 記録用の Excel を書き出す（サイトには使わない。見る・保管するためだけのもの）
+# サイトに今出ている内容（public/data/archives.js ＝ 土台＋確認モードの修正＋自動判定の結果）から作る。
+# 使い方:
+#   node scripts/build.mjs
+#   python tools/export_xlsx.py public/data/archives.js ../palepro-backup/パレプロ記録_2026-12-05.xlsx
+# 出力先はリポジトリの外にする（Excel はバイナリなので Git に入れない）
 import json, sys, datetime
 from openpyxl import Workbook
-from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
-from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.styles import Font, Alignment, PatternFill
 from openpyxl.formatting.rule import CellIsRule
 from openpyxl.utils import get_column_letter
-# 使い方: export_xlsx.py archives.js 出力.xlsx [既存のgenres.xlsx]
-# 既存ファイルを渡すと、既存の行（○・メモ・列の並び）はそのまま残し、未登録の新着だけを自動判定のジャンルで追加する
-from openpyxl import load_workbook
+
 arch, out = sys.argv[1], sys.argv[2]
-prev = sys.argv[3] if len(sys.argv) > 3 else None
-FIXED = ['配信日時', 'メンバー', '種類', '長さ', 'タイトル', '確認済', 'メモ', '動画ID', 'URL']
-PREFIX = ('暁月', '七海', '常磐', '藤宮', '江波', '鬼多見', '香鳴', '夏渚')
+txt = open(arch, encoding='utf8').read()
+d = json.loads(txt[txt.index('{'):txt.rstrip().rstrip(';').rindex('}') + 1])
+
+JST = datetime.timezone(datetime.timedelta(hours=9))
+TYPE = {'live': '配信', 'video': '動画', 'short': 'ショート'}
+SURNAME = ('暁月', '七海', '常磐', '藤宮', '江波', '鬼多見', '香鳴', '夏渚', '遠坂', '神菜', '雨ヶ崎')
 def short(name):
-    for p in PREFIX:
+    for p in SURNAME:
         if name.startswith(p): return name[len(p):]
     return name
-kept = {}; prev_genres = []
-if prev:
-    pws = load_workbook(prev, read_only=True)['ジャンル']
-    rows = list(pws.iter_rows(values_only=True))
-    ph = [str(h).strip() if h is not None else '' for h in rows[0]]
-    prev_genres = [h for h in ph if h and h not in FIXED]  # 出演:・ユニット: 列もここに含めて並び順を引き継ぐ
-    for r in rows[1:]:
-        rec = dict(zip(ph, r))
-        vid = str(rec.get('動画ID') or '').strip()
-        if vid: kept[vid] = rec
-txt = open(arch, encoding='utf8').read()
-d = json.loads(txt[txt.index('{'):txt.rstrip().rstrip(';').rindex('}')+1])
+
 ch = {c['key']: c['name'] for c in d['channels']}
+people = [c for c in d['channels'] if c['key'] != 'official'] + d.get('graduates', [])
+costumes = next((g['genres'] for g in d.get('groups', []) if g['name'] == '衣装'), [])
 genres = [g for g in d['genres'] if g != 'その他']
-member_keys = [c['key'] for c in d['channels'] if any(c['key'] in v.get('p', []) for v in d['videos'])]
-genres += [f"出演:{short(ch[k])}" for k in member_keys] + [f'ユニット:{u}' for u in d.get('units', [])]
-if prev:
-    new_ids = {v['id'] for v in d['videos'] if v['id'] not in kept}
-    extra = [g for g in genres if g not in prev_genres and any(v['id'] in new_ids and g in v['g'] + v['m'] for v in d['videos'])]
-    genres = prev_genres + extra
-added = 0
-TYPE = {'live': '配信', 'video': '動画', 'short': 'ショート'}
-wb = Workbook(); ws = wb.active; ws.title = 'ジャンル'
-head = ['配信日時', 'メンバー', '種類', '長さ', 'タイトル'] + genres + ['確認済', 'メモ', '動画ID', 'URL']
+FILL = {'genre': 'E3DCF7', 'costume': 'DCEFF7', 'cast': 'FFF0C2', 'unit': 'DDF2E3'}
+
+# 列: 固定 → ジャンル → 衣装 → 出演 → ユニット → 動画ID・URL
+cols = [('配信日時', 17), ('チャンネル', 14), ('種類', 8), ('長さ', 8), ('タイトル', 54)]
+marks = [(g, 'genre') for g in genres] + [(g, 'costume') for g in costumes] \
+      + [(c['key'], 'cast') for c in people] + [(u, 'unit') for u in d.get('units', [])]
+pname = {c['key']: short(c['name']) for c in people}
+def label(g, k):
+    return {'genre': g, 'costume': '衣装:' + g, 'cast': '出演:' + pname.get(g, g), 'unit': 'ユニット:' + g}[k]
+head = [h for h, _ in cols] + [label(g, k) for g, k in marks] + ['動画ID', 'URL']
+
+wb = Workbook()
+ws = wb.active
+ws.title = '記録'
+font = Font(name='Meiryo UI', size=8)
 ws.append(head)
-JST = datetime.timezone(datetime.timedelta(hours=9))
 for v in d['videos']:
-    t = datetime.datetime.fromisoformat(v['s'].replace('Z', '+00:00')).astimezone(JST).replace(tzinfo=None)
-    h, m = divmod(v['d'] // 60, 60)
-    url = 'https://www.youtube.com/watch?v=' + v['id']
-    if v['id'] in kept:
-        rec = kept[v['id']]
-        marks = ['○' if str(rec.get(g) or '').strip() else None for g in genres]
-        memo = rec.get('メモ')
-        reviewed = rec.get('確認済')
-    else:
-        gs = set(v['g']) | set(v['m']) | {f"出演:{short(ch.get(k, k))}" for k in v.get('p', [])} | {f'ユニット:{u}' for u in v.get('u', [])}
-        marks = ['○' if g in gs else None for g in genres]
-        memo = '新着（自動判定）' if prev else None
-        reviewed = None
-        added += 1
-    ws.append([t, ch.get(v['c'], v['c']), TYPE.get(v['ty'], v['ty']), f'{h}:{m:02d}', v['t']] + marks + [reviewed, memo, v['id'], url])
-n = ws.max_row; g0 = 6; g1 = 5 + len(genres)
-thin = Side(style='thin', color='DDDDDD')
-hdr_fill = PatternFill('solid', fgColor='F3F0FA')
-for c in range(1, len(head) + 1):
-    cell = ws.cell(1, c); cell.font = Font(bold=True); cell.fill = hdr_fill
-    cell.alignment = Alignment(horizontal='center', vertical='bottom', wrap_text=True, text_rotation=255 if g0 <= c <= g1 else 0)
-    cell.border = Border(bottom=thin)
-ws.row_dimensions[1].height = 96
-widths = {'A': 17, 'B': 16, 'C': 8, 'D': 7, 'E': 70}
-for k, w in widths.items(): ws.column_dimensions[k].width = w
-for c in range(g0, g1 + 1): ws.column_dimensions[get_column_letter(c)].width = 4.2
-ws.column_dimensions[get_column_letter(g1 + 1)].width = 11
-ws.column_dimensions[get_column_letter(g1 + 2)].width = 24
-ws.column_dimensions[get_column_letter(g1 + 3)].width = 14
-ws.column_dimensions[get_column_letter(g1 + 4)].width = 44
-for r in range(2, n + 1):
-    ws.cell(r, 1).number_format = 'yyyy/mm/dd hh:mm'
-    for c in range(g0, g1 + 1): ws.cell(r, c).alignment = Alignment(horizontal='center')
-gl, gr = get_column_letter(g0), get_column_letter(g1)
-dv = DataValidation(type='list', formula1='"○"', allow_blank=True, showErrorMessage=True, errorTitle='入力できるのは○だけです', error='ジャンルに当てはまる場合は○、当てはまらない場合は空欄にしてください。')
-ws.add_data_validation(dv); dv.add(f'{gl}2:{gr}{n}')
-ws.conditional_formatting.add(f'{gl}2:{gr}{n}', CellIsRule(operator='equal', formula=['"○"'], fill=PatternFill('solid', fgColor='E3DCF7')))
-ws.freeze_panes = 'F2'
-ws.auto_filter.ref = f'A1:{get_column_letter(len(head))}{n}'
-# 説明シート
-info = wb.create_sheet('使い方')
-for line in [
-  'このファイルの使い方',
-  '・「ジャンル」シートの○を付け外しすると、サイトのジャンルが変わります（○以外は空欄に）。',
-  '・この表に載っている動画は、この表の○だけがジャンルになります（自動判定は使いません）。',
-  '・ある行の○をすべて消すと、その動画は自動判定のジャンルに戻ります。',
-  '・この表にない新着動画は自動判定のジャンルになります。新着の追記はClaudeに依頼してください。',
-  '・ジャンルを増やすときは、ジャンル列の間に列を挿入して1行目にジャンル名を書きます。',
-  '・ジャンル名を変えるときは1行目を書き換えます（新着の自動判定にも反映したいときはClaudeに伝えてください）。列の並び順がサイトでのジャンルの並び順になります。',
-  '・新着として追加された行は「メモ」列に「新着（自動判定）」と入ります。確認したらメモを消してかまいません。',
-  '・「種類」列（配信／動画／ショート）は書き換えるとサイトの種類が変わります。',
-  '・「確認済」列に日付などが入っている動画は確認済みとして扱います（確認モードの対象外になります）。',
-  '・「配信日時」「メンバー」「長さ」「タイトル」「URL」は参照用です（書き換えても反映されません）。',
-  '・「動画ID」列は消したり書き換えたりしないでください。',
-  '・編集後は上書き保存（.xlsx のまま）→ GitHub Desktop で Commit → Push すると反映されます。',
-]:
-    info.append([line])
-info['A1'].font = Font(bold=True, size=13); info.column_dimensions['A'].width = 110
-wb.save(out); print('rows', n - 1, 'genres', len(genres), 'added', added if prev else '-')
+    t = datetime.datetime.fromisoformat(v['s'].replace('Z', '+00:00')).astimezone(JST)
+    dur = v['d']; h, m, s = dur // 3600, dur % 3600 // 60, dur % 60
+    gs = set(v['m']) | set(v['g'])
+    row = [t.strftime('%Y/%m/%d %H:%M'), ch.get(v['c'], v['c']), TYPE.get(v['ty'], v['ty']),
+           f'{h}:{m:02}:{s:02}' if h else f'{m}:{s:02}', v['t']]
+    for g, k in marks:
+        on = (g in gs) if k in ('genre', 'costume') else (g in v['p']) if k == 'cast' else (g in v['u'])
+        row.append('○' if on else None)
+    url = f'https://www.youtube.com/watch?v={v["id"]}'
+    row += [v['id'], url]
+    ws.append(row)
+    ws.cell(ws.max_row, len(row)).hyperlink = url
+
+# 書式: フォント・見出し・列幅・ウィンドウ枠の固定・フィルター・○の色
+n = ws.max_row
+for r in ws.iter_rows():
+    for c in r: c.font = font
+for c in ws[1]:
+    c.font = Font(name='Meiryo UI', size=8, bold=True)
+    c.fill = PatternFill('solid', fgColor='F3F0FA')
+    c.alignment = Alignment(vertical='bottom', wrap_text=False)
+first = len(cols) + 1
+for i, (h, w) in enumerate(cols, 1): ws.column_dimensions[get_column_letter(i)].width = w
+for i, (g, k) in enumerate(marks, first):
+    L = get_column_letter(i)
+    ws.column_dimensions[L].width = 3.1
+    ws.cell(1, i).alignment = Alignment(text_rotation=255, horizontal='center')
+    for r in range(2, n + 1): ws.cell(r, i).alignment = Alignment(horizontal='center')
+    ws.conditional_formatting.add(f'{L}2:{L}{n}', CellIsRule(operator='equal', formula=['"○"'], fill=PatternFill('solid', fgColor=FILL[k])))
+last = first + len(marks)
+ws.column_dimensions[get_column_letter(last)].width = 13
+ws.column_dimensions[get_column_letter(last + 1)].width = 13
+ws.freeze_panes = f'{get_column_letter(first)}2'
+ws.auto_filter.ref = f'A1:{get_column_letter(last + 1)}{n}'
+wb.save(out)
+print(f'書き出し {n - 1} 件 / ジャンル {len(genres)} / 衣装 {len(costumes)} / 出演 {len(people)} / ユニット {len(d.get("units", []))} 列 → {out}')

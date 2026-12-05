@@ -6,7 +6,7 @@ Palette Project（パレプロ）の配信アーカイブを検索できる**非
 - 公開サイト：https://bigrock0223.github.io/palepro-archive/
 - 確認モード：https://bigrock0223.github.io/palepro-archive/review.html
 - リポジトリ：`bigrock0223/palepro-archive`（Public、ブランチ `main`）
-- 運用ルールの詳細は `README.md` にある（Excel・確認モード・鍵の作り方など）
+- 運用ルールの詳細は `README.md` にある（確認モード・鍵の作り方・記録用 Excel の書き出しなど）
 
 ## 進め方（ユーザーとの約束）
 
@@ -30,12 +30,11 @@ Palette Project（パレプロ）の配信アーカイブを検索できる**非
 ```bash
 node scripts/build.mjs                       # サイト用データを生成（public/data/ 以下）
 YT_API_KEY=xxx node scripts/fetch.mjs        # YouTube から取得（通常は GitHub Actions が実行）
-python tools/append_xlsx.py public/data/archives.js config/genres.xlsx config/genres.xlsx   # Excel に新着を追記
-python tools/import_site_edits.py config/genres.xlsx config/site-edits.json config/genre-rules.json  # 確認モードの結果を Excel に取り込む
+python tools/export_xlsx.py public/data/archives.js ../palepro-backup/パレプロ記録_YYYY-MM-DD.xlsx   # 記録用 Excel を書き出す（サイトには使わない）
 ```
 
 - 画面確認は `public/index.html` / `public/review.html` をブラウザで開くだけでよい（file:// で動く作り）
-- Python のツールは `openpyxl` が必要。Node.js は 18 以上（Actions は 20）
+- ローカルの Node.js（v26）・Python 3.12＋openpyxl は 2026-12-02 に winget で導入済み。PATH に無いときは `/c/Program Files/nodejs/node.exe`・`/c/Users/spbm2/AppData/Local/Programs/Python/Python312/python.exe` を直接使う。Node.js は 18 以上（Actions は 20）
 
 ## 全体の仕組み
 
@@ -48,7 +47,9 @@ GitHub Actions「update-archives」（3時間ごと／push 時／手動）
   review.html … 確認モード（ユーザーの鍵で config/site-edits.json を GitHub API 経由で直接更新）
 ```
 
-**ジャンル・出演者・ユニット・種類の優先順位：確認モードの修正（site-edits.json） ＞ Excel（genres.xlsx） ＞ 自動判定**
+**ジャンル・出演者・ユニット・種類の優先順位：確認モードの修正（site-edits.json） ＞ 土台（base-tags.json） ＞ 自動判定**
+
+**Excel はサイトの仕組みから外した（2026-12-05）**。整備はすべて確認モードで行う。Excel は記録用に `tools/export_xlsx.py` で書き出すだけ（元の genres.xlsx は `..palepro-backup6-12-05_Excel外す前` と Git の履歴に残っている）
 
 ## フォルダ構成
 
@@ -56,7 +57,7 @@ GitHub Actions「update-archives」（3時間ごと／push 時／手動）
 DESIGN.md           画面のデザインルール（参考サイト10件の分析つき）
 config/
   channels.json     チャンネル（key・名前・色・@ハンドル）。並び順＝サイトのメンバー並び順
-  genres.xlsx       ユーザーが編集する管理用 Excel（ジャンル・出演・ユニット・種類・確認済）
+  base-tags.json    土台（旧 Excel の○を移したもの。1動画1行 {genres, cast, units, type}。手で編集しない）
   genre-rules.json  ジャンル自動判定のキーワード＋groups（衣装などの枠に分けるジャンル）
   cast.json         出演者・ユニット自動判定（名前・愛称・ユニット・コンビ・デビュー日・全員回）
   site-edits.json   確認モードの結果（確認モードが書く。手で編集しない）
@@ -64,10 +65,9 @@ config/
 scripts/
   fetch.mjs         YouTube Data API v3（差分取得、25日で取り直し、概要欄冒頭300字も保存）
   build.mjs         サイト用データ生成（下記）
-  xlsx-read.mjs     依存なしの xlsx リーダー（日本語版 Excel のふりがな <rPh> を除去）
   make-dummy.mjs    ダミーデータ作成（初期の試作用）
-tools/              Python + openpyxl。Excel を書式ごと扱うためのツール
-  append_xlsx.py / import_site_edits.py / add_cast_columns.py / export_xlsx.py
+tools/
+  export_xlsx.py    記録用 Excel の書き出し（Python + openpyxl。archives.js から作る。出力はリポジトリの外へ）
 public/
   index.html app.js search.css           検索サイト（B案）
   review.html review.js style.css review.css   確認モード（style.css は確認モード用に旧デザインのまま）
@@ -77,10 +77,10 @@ public/
 
 ## build.mjs の決まりごと
 
-- **種類**：`live`（配信）/ `video`（動画）/ `short`（3分以内 or #shorts）。Excel「種類」列（配信/動画/ショート）があれば優先
-- **ジャンル**：Excel の行に○が1つでもあれば Excel の○だけ。なければ `genre-rules.json`。どれにも当たらなければ「その他」
+- **種類**：`live`（配信）/ `video`（動画）/ `short`（3分以内 or #shorts）。土台の type（配信/動画/ショート）があれば優先
+- **ジャンル**：土台に genres があればそれだけ（キーワード判定は使わない）。なければ `genre-rules.json`。どれにも当たらなければ「その他」
   - ジャンルのキーワード照合は NFKC＋小文字化＋**ひらがな・カタカナを同一視**
-- **出演者(p)・ユニット(u)**：Excel の「出演:」「ユニット:」列に○が1つでもあればそれ、なければ `cast.json` で自動判定
+- **出演者(p)・ユニット(u)**：土台に cast/units があればそれ、なければ `cast.json` で自動判定
   - 名前の照合は NFKC＋小文字化のみ。**ひらがなとカタカナは区別する**（「ことはない」→コトハ、「歩む」→アユム の誤判定防止）
   - チャンネル主は常に出演者。ユニット名 → ユニットのメンバー全員＋ユニットタグ。コンビ名 → メンバー
   - 公式チャンネルで「全員集合」「全員」→ その日までにデビュー済みのメンバー全員
@@ -89,18 +89,14 @@ public/
 - **シリーズ**：タイトルの【】内から日付・数字を除いたもの（メンバー名だけの【】は除外）。チャンネル＋シリーズ名で3本以上
 - archives.js の動画レコード：`{id, c, t, s, d, ty, th, g, m, p, u}`（c=チャンネル, s=開始日時, d=秒, g=ジャンル, m=手動, p=出演者キー, u=ユニット）
 
-## Excel（config/genres.xlsx）
+## 土台（config/base-tags.json）
 
-- シート名「ジャンル」。固定見出し：`配信日時 メンバー 種類 長さ タイトル 確認済 メモ 動画ID URL`
-- 固定以外の列はジャンル列。ただし `出演:〇〇`（11列＝現役8＋卒業3）と `ユニット:〇〇`（5列）は別扱い
-- サイトに反映されるのは：ジャンル・出演・ユニットの○、種類、確認済（空欄でなければ確認済み）、動画ID
-- ジャンル列の順番＝サイトのジャンル並び順。ジャンルの追加は列を挿入して見出しを書く
-- 現在のジャンル列：歌枠、歌ってみた、踊ってみた、オリジナル曲、ライブ、3D、ゲーム、雑談、作業配信、同時視聴、お絵描き、朝活、ASMR、コラボ、参加型、企画、誕生日、記念、お知らせ、公式配信、切り抜き、冒頭無料、シチュボ
-  - 2026-12-02 整理：「公式番組」（自動判定だけにあった）→「公式配信」に統合。「誕生日・記念」→「誕生日」「記念」、確認モードの「練習・勉強」→「練習」「勉強」に分割（タイトルで振り分け、どちらとも言えないものは両方に○）
-- **注意**
-  - Excel はバイナリなので Git でマージできない。Excel を触る作業の前に、ユーザーに「Excel を閉じて Commit → Pull → Push」してもらう
-  - ユーザーがフォント（Meiryo UI 8pt）・列幅・グループ化・ウィンドウ枠固定を設定している。**書き換えるときは書式を保つ**（`append_xlsx.py` / `import_site_edits.py` は対応済み。`export_xlsx.py` は作り直しなので書式が消える）
-  - openpyxl の `insert_rows` / `insert_cols` は、行の高さ・列幅・グループ化・入力規則・条件付き書式・フィルター範囲をずらさない。ツール側で自前でずらしている（まとめて設定された列幅 min/max の展開にも注意）
+- 2026-12-05 に genres.xlsx から移した（ジャンル指定 10,276件・出演/ユニット指定 11,744件・種類 12,196件。移した直後のビルド結果は Excel 版と完全一致を確認済み）
+- 形式：`{ "genres": [土台の並び順], "videos": { "動画ID": {"type":"配信","genres":[...],"cast":["クララ"],"units":[]} } }`（1動画1行）
+- 確認モードの「修正前に戻す」はこの土台（＋自動判定）に戻す。新しい動画は土台に追加しない（自動判定のまま。直すときは確認モード）
+- ジャンルの改名・分割など、土台にも手を入れる作業は Claude がスクリプトで行う（site-edits.json の同じ名前も合わせて直す）
+- 現在の基本ジャンル：歌枠、歌ってみた、踊ってみた、オリジナル曲、ライブ、3D、ゲーム、雑談、作業配信、同時視聴、お絵描き、朝活、ASMR、シチュボ、コラボ、参加型、企画、誕生日、記念、お知らせ、公式配信、切り抜き、冒頭無料（＋確認モードで追加したもの）
+  - 2026-12-02 整理：「公式番組」（自動判定だけにあった）→「公式配信」に統合。「誕生日・記念」→「誕生日」「記念」、「練習・勉強」→「練習」「勉強」に分割（タイトルで振り分け、どちらとも言えないものは両方）
 
 ## メンバー・ユニット
 
@@ -114,7 +110,7 @@ public/
 
 - 卒業メンバーは `cast.json` の members に `name`・`color`・`graduated` 付きで書く（channels.json には書かない）。build.mjs が `archives.js` の `graduates` に出す
 - 名前で見つかれば期間に関係なく出演者。全員回・ユニット（Alt!!＝ユラ、Altimate＝コハネ）は在籍期間中の動画だけ
-- 検索サイトでは現役の下に「卒業メンバー」の小見出しで並ぶ。確認モード・Excel では「ユラ」「コハネ」「笑虹」
+- 検索サイトでは現役の下に「卒業メンバー」の小見出しで並ぶ。確認モード・土台では「ユラ」「コハネ」「笑虹」
 - 在籍期間の出典：wikid・Scrapbox の Palette Project のページ（公式のイメージカラーは見つからなかったため、ユーザー判断で灰色）
 
 現役メンバー：
@@ -149,14 +145,14 @@ public/
 - 変更前のバックアップ：リポジトリの外 `..\palepro-backup\2026-11-26_B案反映前\`、Git のタグ `before-B-design`（ローカルのみ）
 - 確認モードの設定を保存したブラウザだけ、フッターに「確認モード」リンク
 
-- **衣装の枠**（2026-12-05）：水着・メイド・巫女・学生服・クリスマス・ハロウィン。データ上は動画のジャンル配列（g/m）に入ったまま、`genre-rules.json` の `groups.衣装` と site-edits の `newGenres[].group:"衣装"` に載っているものを、ジャンル欄ではなく「衣装」欄に出す（URL は `costume=`。古い `genre=水着` は読み替え）。衣装しか付いていない動画はジャンル欄では「その他」。タグは「衣装:水着」。`import_site_edits.py` は group を genre-rules.json の groups に移す。ゲームの種類（引き継ぎ資料）もこの仕組みを流用できる
+- **衣装の枠**（2026-12-05）：水着・メイド・巫女・学生服・クリスマス・ハロウィン。データ上は動画のジャンル配列（g/m）に入ったまま、`genre-rules.json` の `groups.衣装` と site-edits の `newGenres[].group:"衣装"` に載っているものを、ジャンル欄ではなく「衣装」欄に出す（URL は `costume=`。古い `genre=水着` は読み替え）。衣装しか付いていない動画はジャンル欄では「その他」。タグは「衣装:水着」。ゲームの種類（引き継ぎ資料）もこの仕組みを流用できる
 
 ## 確認モード（review.html）
 
 - 鍵：GitHub の fine-grained personal access token（対象は `palepro-archive` のみ、Contents: Read and write、**期限 2027-02-21**）。ブラウザの localStorage（`palepro-review-config`）にだけ保存
-- 1件ずつ（OK → 次へ）／一覧で一括／前の動画と同じ／Excel・自動判定に戻す／シリーズ一括（**ジャンルとユニットだけ**適用、出演者・種類は個別）
-- 並び替え（ジャンル・衣装の欄の「並び替え」ボタン。一番上へ／↑／↓で動かし「この順にする」）→ site-edits.json の `genreOrder` に保存。検索サイト・確認モードの並び順は genreOrder ＞ Excel の列の順 ＞ 追加順。一覧にないジャンルは元の順で後ろ、「その他」は常に最後。`import_site_edits.py` は genreOrder を残す
-- ＋新しいジャンル（追加先を「ジャンル／衣装」から選ぶ。キーワード任意）→ キーワードで探して過去の動画にまとめて付与。改名・削除・統合は Excel か依頼で行う
+- 1件ずつ（OK → 次へ）／一覧で一括／前の動画と同じ／修正前に戻す（土台・自動判定へ）／シリーズ一括（**ジャンルとユニットだけ**適用、出演者・種類は個別）
+- 並び替え（ジャンル・衣装の欄の「並び替え」ボタン。一番上へ／↑／↓で動かし「この順にする」）→ site-edits.json の `genreOrder` に保存。検索サイト・確認モードの並び順は genreOrder ＞ 土台の並び順 ＞ 追加順。一覧にないジャンルは元の順で後ろ、「その他」は常に最後
+- ＋新しいジャンル（追加先を「ジャンル／衣装」から選ぶ。キーワード任意）→ キーワードで探して過去の動画にまとめて付与。改名・削除・統合は Claude に依頼
 - 20件ごと・2分ごとに自動保存。GitHub Contents API で `config/site-edits.json` を PUT（sha で競合を検知して最大3回やり直し）
 - site-edits.json の形式：
   ```json
@@ -165,7 +161,7 @@ public/
     "videos": { "動画ID": {"reviewed":"2026-11-23","type":"動画","genres":[],"cast":["クララ"],"units":["Sputrip"]} } }
   ```
 - 保存後の反映は、自動更新（数分）＋ GitHub Pages のキャッシュ（最大10分）。すぐ見たいときは Ctrl+F5
-- 確認結果が増えたら `tools/import_site_edits.py` で Excel に取り込み、site-edits.json を空に戻す（一本化）
+- site-edits.json はそのまま貯めておく（Excel への取り込み・一本化はしない。2026-12-05 時点で 4,383件・約330KB）
 
 ## 自動更新（.github/workflows/update.yml）のメモ
 
@@ -178,12 +174,10 @@ public/
 ## 今後の候補（未着手）
 
 - **ゲームの種類（音ゲー・RPG・アクション など）での絞り込み**：画面は案A（ジャンル欄の「ゲーム」の下に入れ子）、付けるのは確認モードに決定。詳細と実装前の確認事項は `docs/handover-game-genres.md`
-- **ジャンルの整備は基本、確認モードで行い、Excel は記録として持つだけにしたい**（ユーザーの方針 2026-11-26）。今の優先順位（確認モード ＞ Excel ＞ 自動判定）との調整が必要。上の引き継ぎ資料の 5・6 を参照
+- ジャンルの改名・削除・統合を確認モードでできるようにする（今は Claude に依頼）
 
 - 自動判定の材料を増やす：概要欄（保存済み）、YouTube のカテゴリ、チャンネルの再生リスト
 - 自信の低い動画だけ Claude が推奨タグを提案する
-- Excel 未登録の新着の追記（2026-11-23 時点で29件）
-- 確認モード結果の Excel 取り込み（定期的に）
 - みんなでタグ付け（Cloudflare Workers + D1 + Turnstile）は説明済み・未採用
 - 鍵の期限切れ（2027-02-21）時は作り直して確認モードの「鍵の設定」に貼り直す
 - 公開時は公式の二次創作ガイドライン（paletteproject.jp/guidelines）を確認し、「非公式」を明記

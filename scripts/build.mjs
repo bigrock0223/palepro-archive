@@ -1,7 +1,7 @@
 // data/videos.json にジャンルを付けて、サイト用の public/data/archives.js を生成します。
 // あわせて確認画面（review.html）用の public/data/review-data.js と public/data/desc/*.js（概要欄）も作ります。
 // 使い方:  node scripts/build.mjs
-// 優先順位: 確認画面での修正（config/site-edits.json） ＞ Excel（config/genres.xlsx） ＞ 自動判定
+// 優先順位: 確認画面での修正（config/site-edits.json） ＞ 土台（config/base-tags.json） ＞ 自動判定
 // 手動ジャンル:
 //   - config/overrides.csv（ローカル）
 //   - 環境変数 SHEET_CSV_URL があれば、Googleスプレッドシートの「ウェブに公開」CSVも読み込み（こちらが優先）
@@ -13,7 +13,6 @@ import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readXlsx } from './xlsx-read.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async (p) => JSON.parse(await readFile(path.join(ROOT, p), 'utf8'));
@@ -66,54 +65,30 @@ async function loadOverrides() {
   return map;
 }
 
-// config/genres.xlsx（ジャンル管理用Excel）を読み込む
-// 返り値: { map: 動画ID → ジャンル配列, order: Excelの列順のジャンル名 }
-const XLSX_FIXED = ['配信日時', 'メンバー', '種類', '長さ', 'タイトル', '確認済', 'メモ', '動画ID', 'URL'];
-async function loadExcel() {
-  const file = path.join(ROOT, 'config/genres.xlsx');
-  const map = new Map();
-  const listed = new Set();
-  const reviewed = new Set();
-  if (!existsSync(file)) return { map, listed, reviewed, cast: new Map(), types: new Map(), order: [] };
-  const rows = await readXlsx(file, 'ジャンル');
-  const head = (rows[0] || []).map((h) => String(h).trim());
-  const idCol = head.indexOf('動画ID');
-  if (idCol < 0) throw new Error('genres.xlsx の1行目に「動画ID」列がありません');
-  const isCast = (h) => h.startsWith('出演:');
-  const isUnit = (h) => h.startsWith('ユニット:');
-  const genreCols = head.map((h, i) => [h, i]).filter(([h]) => h && !XLSX_FIXED.includes(h) && !isCast(h) && !isUnit(h));
-  const castCols = head.map((h, i) => [h.slice(3).trim(), i]).filter((_, i) => isCast(head[i]));
-  const unitCols = head.map((h, i) => [h.slice(5).trim(), i]).filter((_, i) => isUnit(head[i]));
-  const cast = new Map();
-  // 「種類」列（配信 / 動画 / ショート）。書かれていればサイトの種類はこの値になる
+// config/base-tags.json（土台のジャンル・出演者・ユニット・種類。2026-12-05 に genres.xlsx から移したもの）を読み込む
+// 1動画1行: { "genres": [...], "cast": ["クララ", ...], "units": [...], "type": "配信", "reviewed": "..." }（書かれた項目だけ有効）
+// 返り値: { map: 動画ID → ジャンル配列, cast: 動画ID → { names, units }, types, reviewed, order: 土台のジャンルの並び順 }
+async function loadBase() {
+  const file = path.join(ROOT, 'config/base-tags.json');
+  const map = new Map(), cast = new Map(), types = new Map(), reviewed = new Set();
+  if (!existsSync(file)) return { map, reviewed, cast, types, order: [] };
+  const d = JSON.parse(await readFile(file, 'utf8'));
   const TYPE_OF = { '配信': 'live', '動画': 'video', 'ショート': 'short' };
-  const typeCol = head.indexOf('種類');
-  const reviewedCol = head.indexOf('確認済'); // 空欄でなければ確認済み
-  const types = new Map();
-  let blank = 0;
-  for (const r of rows.slice(1)) {
-    const id = String(r[idCol] ?? '').trim();
-    if (!id) continue;
-    listed.add(id);
-    const ty = typeCol >= 0 ? TYPE_OF[String(r[typeCol] ?? '').trim()] : undefined;
-    if (ty) types.set(id, ty);
-    if (reviewedCol >= 0 && String(r[reviewedCol] ?? '').trim() !== '') reviewed.add(id);
-    const on = ([, i]) => String(r[i] ?? '').trim() !== '';
-    const gs = genreCols.filter(on).map(([h]) => h);
-    if (gs.length) map.set(id, gs); else blank++; // ○が1つもない行は自動判定に任せる
-    // 出演・ユニット列に○が1つでもあれば、その行の出演者・ユニットはExcelのとおりにする
-    const ps = castCols.filter(on).map(([h]) => h);
-    const us = unitCols.filter(on).map(([h]) => h);
-    if (ps.length || us.length) cast.set(id, { names: ps, units: us });
+  for (const [id, e] of Object.entries(d.videos || {})) {
+    if (TYPE_OF[e.type]) types.set(id, TYPE_OF[e.type]);
+    if (e.reviewed) reviewed.add(id);
+    if (Array.isArray(e.genres) && e.genres.length) map.set(id, e.genres); // ジャンルが無い動画は自動判定に任せる
+    // 出演者・ユニットが書かれていれば、その動画の出演者・ユニットはこのとおりにする
+    if (Array.isArray(e.cast) || Array.isArray(e.units)) cast.set(id, { names: e.cast || [], units: e.units || [] });
   }
-  console.log(`ジャンル管理Excel: ${map.size} 件（○なし ${blank} 件は自動判定） / ジャンル列 ${genreCols.length} 個 / 出演・ユニット指定 ${cast.size} 件 / 確認済 ${reviewed.size} 件`);
-  return { map, listed, reviewed, cast, types, order: genreCols.map(([h]) => h) };
+  console.log(`土台（base-tags.json）: ジャンル指定 ${map.size} 件 / 出演・ユニット指定 ${cast.size} 件 / 種類指定 ${types.size} 件`);
+  return { map, reviewed, cast, types, order: d.genres || [] };
 }
 
 // 確認画面での修正（config/site-edits.json）
 // { "newGenres": [{ "name": "料理", "keywords": ["料理", "クッキング"] }],
 //   "videos": { "動画ID": { "reviewed": "2026-11-23", "type": "動画", "genres": [...], "cast": [...], "units": [...] } } }
-// 書かれている項目だけを上書きする（書かれていない項目は Excel・自動判定のまま）
+// 書かれている項目だけを上書きする（書かれていない項目は土台・自動判定のまま）
 async function loadSiteEdits() {
   const file = path.join(ROOT, 'config/site-edits.json');
   const empty = { newGenres: [], videos: {}, genreOrder: [] };
@@ -121,7 +96,7 @@ async function loadSiteEdits() {
   const txt = (await readFile(file, 'utf8')).trim();
   if (!txt) return empty;
   const d = JSON.parse(txt);
-  // genreOrder: 確認モードの「並び替え」で決めたジャンル・衣装の並び順（Excel の列の順より優先）
+  // genreOrder: 確認モードの「並び替え」で決めたジャンル・衣装の並び順（土台の並び順より優先）
   const out = { newGenres: Array.isArray(d.newGenres) ? d.newGenres : [], videos: d.videos || {}, genreOrder: Array.isArray(d.genreOrder) ? d.genreOrder : [] };
   console.log(`確認画面の修正: ${Object.keys(out.videos).length} 件 / 追加ジャンル ${out.newGenres.length} 個`);
   return out;
@@ -150,7 +125,7 @@ export async function loadCastRules(channels) {
   const units = (c.units || []).map((u) => ({ ...u, kws: u.keywords.map(castNorm) }));
   const combos = (c.combos || []).map((u) => ({ ...u, kws: [castNorm(u.name), ...(u.keywords || []).map(castNorm)] }));
   const all = c.allMembers ? { kws: c.allMembers.keywords.map(castNorm), channels: c.allMembers.channels || null } : null;
-  // Excelの「出演:クララ」の表記 ⇔ メンバーキー
+  // 「クララ」などの短い表記（土台・確認モードの cast）⇔ メンバーキー
   const nameOf = Object.fromEntries(members.map((m) => [m.key, shortName(m.key)]));
   const keyOf = Object.fromEntries(Object.entries(nameOf).map(([k, n]) => [n, k]));
   return { members, units, combos, all, nameOf, keyOf, graduates };
@@ -202,7 +177,7 @@ async function main() {
   const { rules, fallback, groups: ruleGroups = {} } = await readJson('config/genre-rules.json');
   const db = await readJson('data/videos.json');
   const overrides = await loadOverrides();
-  const excel = await loadExcel();
+  const base = await loadBase();
   const edits = await loadSiteEdits();
   const castRules = await loadCastRules(channels);
   // 確認画面で追加したジャンルも自動判定に使う（キーワードがあれば）
@@ -230,25 +205,25 @@ async function main() {
     .sort((a, b) => b.startAt.localeCompare(a.startAt))
     .map((v) => {
       const t = normalize(v.title);
-      // 種類: Excelの「種類」列に値があればそれを優先（例：ショート機能がなかった頃の短い動画を「動画」に）
+      // 種類: 土台に種類があればそれを優先（例：ショート機能がなかった頃の短い動画を「動画」に）
       const autoTy = typeOf(v);
-      const ty = excel.types.get(v.id) || autoTy;
+      const ty = base.types.get(v.id) || autoTy;
       if (ty !== autoTy) typeChanged++;
       let auto = [...new Set(normRules
         .filter((r) => (!r.types || r.types.includes(ty)) && !r.excludes.some((x) => t.includes(x)) && r.kws.some((k) => t.includes(k)))
         .map((r) => r.genre))];
       if (!auto.length) auto = [fallback];
-      // Excelに載っている動画は、Excelの○をそのままジャンルにする（自動判定より優先）
-      const fromExcel = excel.map.get(v.id);
-      if (fromExcel) auto = fromExcel;
+      // 土台にジャンルがある動画は、それをそのままジャンルにする（自動判定より優先）
+      const fromBase = base.map.get(v.id);
+      if (fromBase) auto = fromBase;
       const ov = overrides.get(v.id);
       const manual = ov ? ov.genres : [];
       const finalAuto = ov?.mode === 'replace' ? [] : auto.filter((g) => !manual.includes(g));
-      // 出演者(p)・ユニット(u): Excelに指定があればそれを、なければ自動判定
+      // 出演者(p)・ユニット(u): 土台に指定があればそれを、なければ自動判定
       let p = [], u = [], det = { weak: false, all: false, u: [] };
       if (castRules) {
         det = detectCast(castRules, v);
-        const ex = excel.cast.get(v.id);
+        const ex = base.cast.get(v.id);
         if (ex) {
           p = ex.names.map((n) => castRules.keyOf[n]).filter(Boolean);
           u = ex.units;
@@ -269,9 +244,9 @@ async function main() {
       const reasons = [];
       if (!gs.length) reasons.push('noGenre');
       if (rec.c === 'official' && !rec.p.length) reasons.push('officialNoCast');
-      if (rec.c !== 'official' && det.u.length && !excel.cast.has(v.id)) reasons.push('unitSolo');
-      if (det.weak && !excel.cast.has(v.id)) reasons.push('weakCast');
-      if (det.all && !excel.cast.has(v.id)) reasons.push('allMembers');
+      if (rec.c !== 'official' && det.u.length && !base.cast.has(v.id)) reasons.push('unitSolo');
+      if (det.weak && !base.cast.has(v.id)) reasons.push('weakCast');
+      if (det.all && !base.cast.has(v.id)) reasons.push('allMembers');
       if (v.type === 'video' && v.durationSec <= 180 && !/#shorts/i.test(v.title)) reasons.push('typeCheck');
       const sk = seriesKey(v.title);
       let si = -1;
@@ -281,18 +256,18 @@ async function main() {
         si = seriesIndex.get(key);
       }
       if (reasons.length || si >= 0) review.info[v.id] = [reasons, si];
-      if (excel.reviewed.has(v.id) || e?.reviewed) review.reviewed.push(v.id);
+      if (base.reviewed.has(v.id) || e?.reviewed) review.reviewed.push(v.id);
       if (v.desc) descs[descChunk(v.id)][v.id] = v.desc;
       // 出力はファイルサイズを抑えるため短いキー名
       return rec;
     });
 
-  // ジャンルの並び順: Excelの列順 → 自動判定ルールにしかないジャンル → その他
-  const genreOrder = [...new Set([...excel.order, ...edits.newGenres.map((g) => g.name).filter(Boolean), ...rules.map((r) => r.genre), fallback])];
+  // ジャンルの並び順: 土台の並び順 → 自動判定ルールにしかないジャンル → その他
+  const genreOrder = [...new Set([...base.order, ...edits.newGenres.map((g) => g.name).filter(Boolean), ...rules.map((r) => r.genre), fallback])];
   for (const v of videos) for (const g of v.m) if (!genreOrder.includes(g)) genreOrder.push(g);
   // 枠（例：衣装）: 確認モードで追加したジャンルのうち group が付いたものは、ジャンル欄ではなく別の欄に出す
   // 動画のジャンル配列（g/m）には今までどおり入れておき、サイト側で欄を分ける
-  // 枠の中身は genre-rules.json の groups（Excel に取り込んだ後もここに残る）と、site-edits.json の newGenres[].group を合わせたもの
+  // 枠の中身は genre-rules.json の groupsと、site-edits.json の newGenres[].group を合わせたもの
   const groups = [];
   const addToGroup = (group, name) => {
     let gr = groups.find((x) => x.name === group);
@@ -326,11 +301,11 @@ async function main() {
   // 確認画面用データ（公開サイトでは読み込まない）
   const reviewOut = {
     builtAt: new Date().toISOString(),
-    excelGenres: excel.order,                 // Excelのジャンル列（確認画面のボタンの並び順）
+    excelGenres: base.order,                  // 土台のジャンルの並び順（確認画面のボタンの並び順。名前は互換のため）
     genreOrder: edits.genreOrder,             // 確認モードで決めた並び順（あれば優先）
     newGenres: edits.newGenres,
     groups,                                   // 枠（衣装など）。確認モードで別の欄に出す
-    reviewed: review.reviewed,                // ビルド時点で確認済みの動画（Excel「確認済」＋確認画面）
+    reviewed: review.reviewed,                // ビルド時点で確認済みの動画（土台の reviewed＋確認画面）
     base: review.base,                        // 確認画面で修正した動画の、修正前の状態（「元に戻す」用）
     series: review.series,                    // [チャンネル, シリーズ名]
     info: review.info,                        // 動画ID → [要確認の理由, シリーズ番号]
@@ -344,9 +319,8 @@ async function main() {
   }
   const descCount = descs.reduce((n, d) => n + Object.keys(d).length, 0);
   console.log(`確認画面用データ: 確認済 ${review.reviewed.length} 件 / 要確認・シリーズ情報 ${Object.keys(review.info).length} 件 / シリーズ ${review.series.length} 個 / 概要欄 ${descCount} 件`);
-  if (typeChanged) console.log(`種類をExcelの指定で変更: ${typeChanged} 件`);
-  const notInExcel = excel.listed.size ? Object.keys(db.videos).filter((id) => !excel.listed.has(id)).length : 0;
-  console.log(`public/data/archives.js を生成（${videos.length} 件${excel.listed.size ? `、うちExcel未登録の新着 ${notInExcel} 件` : ''}）`);
+  if (typeChanged) console.log(`種類を土台の指定で変更: ${typeChanged} 件`);
+  console.log(`public/data/archives.js を生成（${videos.length} 件）`);
 }
 
 // 直接実行したときだけ動かす（ほかのスクリプトから detectCast などを使えるように）
