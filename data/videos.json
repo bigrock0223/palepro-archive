@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-09T14:01:39.191Z",
+ "updatedAt": "2026-12-09T16:52:04.074Z",
  "channelIds": {
   "official": "UC_cCW1xmXwRFp1tX-RD2X1Q",
   "kotoha": "UCGndc74kfWb_A-8hZBG534Q",
@@ -160183,6 +160183,32 @@
    "thumbnail": "https://i.ytimg.com/vi/HVAflIE0erA/mqdefault.jpg",
    "desc": "配信元はこちら▶ https://youtube.com/live/B6rfXQ4UkiM\n\n🎨歌って踊るバーチャルアイドル「Palette Project(パレットプロジェクト)」✨\nこれまでのライブ配信の切り抜き動画をお届け!!\n\n-------------------------------\nPalette Project OFFICIAL STORE\n▷https://store.paletteproject.jp/\n＊＊＊＊＊＊＊＊＊＊＊＊\n\n👇YouTubeチャンネル登録&Xフォローよろしくお願いします！👇\n🎨パレプロ公式\nhttps://x.com/PaletteProj",
    "fetchedAt": "2026-12-09T10:55:01.778Z",
+   "tab": "short"
+  },
+  "POg9jgt0oSo": {
+   "id": "POg9jgt0oSo",
+   "channel": "clara",
+   "title": "″課金″の洗礼を受けるアイドル💰【#切り抜き 】#学マス #学園アイドルマスター #暁月クララ",
+   "publishedAt": "2026-12-09T16:15:55Z",
+   "startAt": "2026-12-09T16:15:55Z",
+   "durationSec": 14,
+   "type": "video",
+   "thumbnail": "https://i.ytimg.com/vi/POg9jgt0oSo/mqdefault.jpg",
+   "desc": "",
+   "fetchedAt": "2026-12-09T16:51:49.563Z",
+   "tab": "short"
+  },
+  "9hsrjq_iQ2Q": {
+   "id": "9hsrjq_iQ2Q",
+   "channel": "kaname",
+   "title": "トレイター即バレ人狼肝試し #パレプロ #肝試しオンライン #shorts",
+   "publishedAt": "2026-12-09T16:05:42Z",
+   "startAt": "2026-12-09T16:05:42Z",
+   "durationSec": 104,
+   "type": "video",
+   "thumbnail": "https://i.ytimg.com/vi/9hsrjq_iQ2Q/mqdefault.jpg",
+   "desc": "編集:えのき様",
+   "fetchedAt": "2026-12-09T16:51:51.157Z",
    "tab": "short"
   }
  },
