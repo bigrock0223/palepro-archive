@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-11T16:39:45.398Z",
+ "updatedAt": "2026-12-11T19:30:04.515Z",
  "channelIds": {
   "official": "UC_cCW1xmXwRFp1tX-RD2X1Q",
   "kotoha": "UCGndc74kfWb_A-8hZBG534Q",
@@ -160300,6 +160300,19 @@
    "thumbnail": "https://i.ytimg.com/vi/4J6yqnp1IGM/mqdefault.jpg?v=6b1bcf37",
    "desc": "🐣一緒に遊んでくれるお友達\n\n白河しらせちゃん\n@SHIRASESHIRAKAWA \nhttps://x.com/shirase_s_BW\nしらせちゃん視点：https://www.youtube.com/live/RkbUYbYAd5c?si=FL9hlqMaJcVV-1yg\n\n伊月知世ちゃん\n@CHISEITSUKI \nhttps://x.com/chise_i_BW\nちせちゃん視点：https://www.youtube.com/live/6rk4dkYfvvc?si=mwHBgGvJsD7O0RQS\n\nBOMBANANA!\nhttps://store.steampowered.com",
    "fetchedAt": "2026-12-11T16:39:35.133Z",
+   "tab": "live"
+  },
+  "jCM2pl2GS-w": {
+   "id": "jCM2pl2GS-w",
+   "channel": "ayumu",
+   "title": "【#雑談 】今夜は一緒に夜更かししてくれなきゃやーだ【鬼多見アユム🍊👹】",
+   "publishedAt": "2026-12-11T18:38:05Z",
+   "startAt": "2026-12-11T14:35:22Z",
+   "durationSec": 7763,
+   "type": "live",
+   "thumbnail": "https://i.ytimg.com/vi/jCM2pl2GS-w/mqdefault.jpg",
+   "desc": "#雑談 \n\n【鬼多見アユムLive2D常設グッズ】\n通常衣装🍊\nhttps://store.paletteproject.jp/products/kitamiayumu-live2dgoods?_pos=7&_fid=bb8c0d326&_ss=c\nケモ耳新衣装🐶\nhttps://store.paletteproject.jp/products/%E9%AC%BC%E5%A4%9A%E8%A6%8B%E3%82%A2%E3%83%A6%E3%83%A0live2d%E6%96%B0%E8%A1%A3%E8%A3%85%E8%A8%98%E5%BF%B5%E3%82%B0%E3%83%83%",
+   "fetchedAt": "2026-12-11T19:29:55.552Z",
    "tab": "live"
   }
  },
