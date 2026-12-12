@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-12T13:26:05.560Z",
+ "updatedAt": "2026-12-12T16:15:57.337Z",
  "channelIds": {
   "official": "UC_cCW1xmXwRFp1tX-RD2X1Q",
   "kotoha": "UCGndc74kfWb_A-8hZBG534Q",
@@ -160340,6 +160340,45 @@
    "desc": "",
    "fetchedAt": "2026-12-12T10:28:24.748Z",
    "tab": "short"
+  },
+  "vS9BvY23OMQ": {
+   "id": "vS9BvY23OMQ",
+   "channel": "clara",
+   "title": "ガシャ結果が芳しくない時。【#切り抜き 】#学マス #学園アイドルマスター",
+   "publishedAt": "2026-12-12T15:30:57Z",
+   "startAt": "2026-12-12T15:30:57Z",
+   "durationSec": 12,
+   "type": "video",
+   "thumbnail": "https://i.ytimg.com/vi/vS9BvY23OMQ/mqdefault.jpg",
+   "desc": "",
+   "fetchedAt": "2026-12-12T16:15:45.191Z",
+   "tab": "short"
+  },
+  "kRKSirX1czU": {
+   "id": "kRKSirX1czU",
+   "channel": "kaname",
+   "title": "バーチャルアイドルのワンマンライブってこんな感じ！【パレプロ/常磐カナメ】",
+   "publishedAt": "2026-12-12T15:34:35Z",
+   "startAt": "2026-12-12T11:01:30Z",
+   "durationSec": 9745,
+   "type": "live",
+   "thumbnail": "https://i.ytimg.com/vi/kRKSirX1czU/mqdefault.jpg",
+   "desc": "・────・୨ ✿ ୧・────・ \n　˗ˋˏ　🎨パレプロ6th One Man Live「Make it Luminous」開催決定🎨 　ˎˊ˗\n　┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈                              \n2026年12月26日㈯ 品川インターシティホール\n\n特設HP：https://paletteproject.jp/makeitluminous/\n\n・────・୨ ✿ ୧・────・ \n\n【🐛日程】\n2026年12月26日㈯\n　▼ライブ　17時開場／18時開演　20時終了予定\n　▼当日物販　　11時～15時／17時～20時30分\n\n",
+   "fetchedAt": "2026-12-12T16:15:47.481Z",
+   "tab": "live"
+  },
+  "pJwjLkSQeTI": {
+   "id": "pJwjLkSQeTI",
+   "channel": "mahalo",
+   "title": "【#推しはなに味歌枠リレー3】海を愛するくじらの子が届ける塩味セトリ🌊【#夏渚まはろ￤#パレプロ】",
+   "publishedAt": "2026-12-12T14:29:00Z",
+   "startAt": "2026-12-12T13:30:11Z",
+   "durationSec": 1804,
+   "type": "live",
+   "thumbnail": "https://i.ytimg.com/vi/pJwjLkSQeTI/mqdefault.jpg",
+   "desc": "◆企画タグ：#推しはなに味歌枠リレー3\n\n\n◆弾幕：🐳🫧🎶🐳🫧🎶🐳🫧🎶\n\n\n前枠：春歌みことちゃん\nhttps://www.youtube.com/live/AXccPEKA36M?si=tuesl24sAoRBbCtR\n\n次枠：馬車道はげみちゃん\nhttps://www.youtube.com/live/VgSlG7KMjn0?si=GsM9mvXx1H5d_doP\n\n◆再生リスト※自動で次の枠に飛べて便利です!!\nhttps://www.youtube.com/playlist?list=PLHOegTkPIhfo\n\n\n◆タイムテーブル\n18:00開会式\n参加者：馬車道は",
+   "fetchedAt": "2026-12-12T16:15:49.443Z",
+   "tab": "live"
   }
  },
  "tabsCheckedAt": "2026-12-05T14:10:35.395Z"
