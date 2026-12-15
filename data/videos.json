@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-15T13:47:33.349Z",
+ "updatedAt": "2026-12-15T16:45:27.573Z",
  "channelIds": {
   "official": "UC_cCW1xmXwRFp1tX-RD2X1Q",
   "kotoha": "UCGndc74kfWb_A-8hZBG534Q",
@@ -160586,6 +160586,19 @@
    "thumbnail": "https://i.ytimg.com/vi/dX73YWFArZY/mqdefault.jpg",
    "desc": "",
    "fetchedAt": "2026-12-15T10:52:25.120Z",
+   "tab": "short"
+  },
+  "0Ecb3gBHtso": {
+   "id": "0Ecb3gBHtso",
+   "channel": "clara",
+   "title": "学マスでアレが大炎上しちゃう🔥【#切り抜き 】#学マス #学園アイドルマスター",
+   "publishedAt": "2026-12-15T15:15:41Z",
+   "startAt": "2026-12-15T15:15:41Z",
+   "durationSec": 13,
+   "type": "video",
+   "thumbnail": "https://i.ytimg.com/vi/0Ecb3gBHtso/mqdefault.jpg",
+   "desc": "",
+   "fetchedAt": "2026-12-15T16:45:15.314Z",
    "tab": "short"
   }
  },
