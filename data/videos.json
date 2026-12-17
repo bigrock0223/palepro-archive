@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-17T12:57:09.069Z",
+ "updatedAt": "2026-12-17T15:47:01.126Z",
  "channelIds": {
   "official": "UC_cCW1xmXwRFp1tX-RD2X1Q",
   "kotoha": "UCGndc74kfWb_A-8hZBG534Q",
@@ -160730,6 +160730,19 @@
    "desc": "",
    "fetchedAt": "2026-12-17T12:56:55.697Z",
    "tab": "short"
+  },
+  "rwK764BS9eU": {
+   "id": "rwK764BS9eU",
+   "channel": "kaname",
+   "title": "ワンマンライブもうすぐ？！#パレプロティア表！",
+   "publishedAt": "2026-12-13T23:31:27Z",
+   "startAt": "2026-12-17T13:00:09Z",
+   "durationSec": 8706,
+   "type": "live",
+   "thumbnail": "https://i.ytimg.com/vi/rwK764BS9eU/mqdefault.jpg?v=6b1f2ad1",
+   "desc": "【みんなでティア表！】\nhttps://store.steampowered.com/app/4921660/\n\n・────・୨ ✿ ୧・────・ \n　˗ˋˏ　🎨パレプロ6th One Man Live「Make it Luminous」開催決定🎨 　ˎˊ˗\n　┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈                              \n2026年12月26日㈯ 品川インターシティホール\n\n特設HP：https://paletteproject.jp/makeitluminous/\n\n・────・୨ ✿ ୧・────・ \n\n【🐛日程】\n2026年12月26",
+   "fetchedAt": "2026-12-17T15:46:48.206Z",
+   "tab": "live"
   }
  },
  "tabsCheckedAt": "2026-12-05T14:10:35.395Z"
