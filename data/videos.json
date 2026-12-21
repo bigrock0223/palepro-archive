@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-21T05:27:50.521Z",
+ "updatedAt": "2026-12-21T15:00:46.444Z",
  "channelIds": {
   "official": "UC_cCW1xmXwRFp1tX-RD2X1Q",
   "kotoha": "UCGndc74kfWb_A-8hZBG534Q",
@@ -159227,13 +159227,13 @@
    "id": "KgtHioY4WIw",
    "channel": "mahalo",
    "title": "【Fall Guys】天湊なるちゃんと視聴者参加型！みんなで王冠を狙うぞ！【#はろーなるる￤#夏渚まはろ￤#パレプロ】",
-   "publishedAt": "2026-11-23T10:47:00Z",
+   "publishedAt": "2026-11-27T00:31:47Z",
    "startAt": "2026-11-26T11:01:45Z",
-   "durationSec": 4666,
+   "durationSec": 4671,
    "type": "live",
-   "thumbnail": "https://i.ytimg.com/vi/KgtHioY4WIw/mqdefault.jpg?v=6b0419a6",
+   "thumbnail": "https://i.ytimg.com/vi/KgtHioY4WIw/mqdefault.jpg",
    "desc": "天湊なるちゃんとFall Guysコラボ！\n\n今回は視聴者参加型❣\nみんなと一緒にドタバタ走り回りながら\n王冠目指して勝負するぞ～！\n\n参加してくれるみんなも\n観戦のみんなも一緒に楽しもう🐳🫧\n\n【コラボ相手】\n\n天湊なる🪄💖\nX：https://x.com/amaminaru_uv\nY：https://www.youtube.com/@AmamiNaru_ch\n\n𓆉𓏸𓈒𓂃𓇼𓆡𓂃 𓈒𓏸𓆉𓏸𓈒𓂃𓇼𓆡𓂃 𓈒𓏸𓆉𓏸𓈒𓂃𓇼𓆡𓂃 𓈒𓏸𓆉𓏸𓈒𓂃𓇼𓆡𓂃 𓈒𓏸\n\nまっはろ〜！Palette Projectのやり込みゲーマーアイドル",
-   "fetchedAt": "2026-11-26T13:27:07.832Z",
+   "fetchedAt": "2026-12-21T15:00:32.157Z",
    "tab": "live"
   },
   "Y5Rg8Ih80cc": {
@@ -161068,6 +161068,71 @@
    "desc": "Original：初星学園 & 花海佑芽(松田彩音)\n作詞･作曲：BNSI(佐藤貴文)\n編曲：半田彬倫(Rebrast)\n\nInst：カラオケちゃんねる 様 ( https://x.com/karaokech )\nMix：このさん 様 ( https://x.com/onorikyu )\nIllust：愛原くく＊ 様 ( https://x.com/KUKU3123 )\nMovie：みくに392 様 ( https://x.com/mikuni392jp )\nLive2D：かおる 様\n\n⋆꒰ঌ ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈໒꒱⋆\n\nこんぴよ～！🐣　江波(えば)キョウカです",
    "fetchedAt": "2026-12-21T05:27:40.021Z",
    "tab": "short"
+  },
+  "3NozTMBKO5s": {
+   "id": "3NozTMBKO5s",
+   "channel": "official",
+   "title": "なにしてるの？ｗ 【パレプロ切り抜き】#shorts",
+   "publishedAt": "2026-12-21T09:00:03Z",
+   "startAt": "2026-12-21T09:00:03Z",
+   "durationSec": 99,
+   "type": "video",
+   "thumbnail": "https://i.ytimg.com/vi/3NozTMBKO5s/mqdefault.jpg",
+   "desc": "配信元はこちら▶ https://youtube.com/live/0q7Md3WZHSA\n\n🎨歌って踊るバーチャルアイドル「Palette Project(パレットプロジェクト)」✨\nこれまでのライブ配信の切り抜き動画をお届け!!\n\n-------------------------------\nPalette Project OFFICIAL STORE\n▷https://store.paletteproject.jp/\n＊＊＊＊＊＊＊＊＊＊＊＊\n\n👇YouTubeチャンネル登録&Xフォローよろしくお願いします！👇\n🎨パレプロ公式\nhttps://x.com/PaletteProj",
+   "fetchedAt": "2026-12-21T15:00:24.889Z",
+   "tab": "short"
+  },
+  "Rrj9rpdLwgw": {
+   "id": "Rrj9rpdLwgw",
+   "channel": "rona",
+   "title": "もふかれさまで〜す🐱🐶💭 もっふんろ〜る❕#vtuber #shorts #踊ってみた",
+   "publishedAt": "2026-12-21T10:00:19Z",
+   "startAt": "2026-12-21T10:00:19Z",
+   "durationSec": 16,
+   "type": "video",
+   "thumbnail": "https://i.ytimg.com/vi/Rrj9rpdLwgw/mqdefault.jpg",
+   "desc": "",
+   "fetchedAt": "2026-12-21T15:00:25.944Z",
+   "tab": "short"
+  },
+  "TnpTR7U9CBo": {
+   "id": "TnpTR7U9CBo",
+   "channel": "kaname",
+   "title": "ファンの方々にワンマンライブセトリ予想きいてみた！歌枠【パレプロ/常磐カナメ】",
+   "publishedAt": "2026-12-19T09:55:49Z",
+   "startAt": "2026-12-21T11:01:52Z",
+   "durationSec": 6890,
+   "type": "live",
+   "thumbnail": "https://i.ytimg.com/vi/TnpTR7U9CBo/mqdefault.jpg?v=6b2654a6",
+   "desc": "▼おたよりフォーム\nhttps://forms.gle/85pZZmXP2iFnDzCU6\n\n※締め切り：12月21日18時\n\n・────・୨ ✿ ୧・────・ \n　˗ˋˏ　🎨パレプロ6th One Man Live「Make it Luminous」開催決定🎨 　ˎˊ˗\n　┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈                              \n2026年12月26日㈯ 品川インターシティホール\n\n特設HP：https://paletteproject.jp/makeitluminous/\n\n・────・୨ ✿ ୧・────・ \n\n【🐛日程】\n202",
+   "fetchedAt": "2026-12-21T15:00:26.981Z",
+   "tab": "live"
+  },
+  "-gUZS6D5Byw": {
+   "id": "-gUZS6D5Byw",
+   "channel": "kaname",
+   "title": "Sputrip最新曲「浮かれたってムテキ」コーレスパートこれてきみもムテキ！#shorts #Sputrip",
+   "publishedAt": "2026-12-21T07:24:07Z",
+   "startAt": "2026-12-21T07:24:07Z",
+   "durationSec": 29,
+   "type": "video",
+   "thumbnail": "https://i.ytimg.com/vi/-gUZS6D5Byw/mqdefault.jpg",
+   "desc": "",
+   "fetchedAt": "2026-12-21T15:00:26.981Z",
+   "tab": "short"
+  },
+  "VAT7v50LN3o": {
+   "id": "VAT7v50LN3o",
+   "channel": "hanon",
+   "title": "【スーパーマリオワールド】これ、無言でプレイできるゲームですか？【#パレプロ #香鳴ハノン】",
+   "publishedAt": "2026-12-21T13:31:33Z",
+   "startAt": "2026-12-21T13:37:26Z",
+   "durationSec": 4941,
+   "type": "live",
+   "thumbnail": "https://i.ytimg.com/vi/VAT7v50LN3o/mqdefault.jpg?v=6b292a35",
+   "desc": "Palette Project 6th One Man Live -Make it Luminous-\n\n通常チケット ¥8,500 + ¥748 手数料\nhttps://palette-project.zaiko.io/ja/e/makeitluminous\n\n配信チケット ¥4,500 + ¥586 手数料\nhttps://palette-project.zaiko.io/ja/e/ppvmakeitluminous\n※グッズ・ボイス付きのチケットもあります。\n\nみなさん、はのは～！\n歌って踊るバーチャルアイドルグループPalette Projectの\n銀髪ロング、水色担当、納豆大好き！香",
+   "fetchedAt": "2026-12-21T15:00:31.458Z",
+   "tab": "live"
   }
  },
  "tabsCheckedAt": "2026-12-05T14:10:35.395Z"
