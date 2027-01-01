@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>パレサーチ ― パレプロ アーカイブ検索（非公式ファンサイト）</title>
+  <!-- 検索サイト専用の見た目（B案）。確認モードは style.css を使う -->
+  <!-- ?v= は変更のたびに日付を変える（ブラウザに古いファイルを使わせないため） -->
+  <link rel="stylesheet" href="search.css?v=20261205h">
+</head>
+<body>
+  <header class="site-header">
+    <div class="head-inner">
+      <div class="brand">
+        <h1>パレサーチ</h1>
+        <p class="brand-sub">パレプロ アーカイブ検索<span class="unofficial">非公式ファンサイト</span><button type="button" class="about-open brand-about" data-about>このサイトについて</button></p>
+      </div>
+      <form class="searchbox" id="searchForm" role="search">
+        <label for="q" class="sr">キーワード</label>
+        <input id="q" type="search" placeholder="タイトルで検索（スペースで複数語）" autocomplete="off">
+        <button type="submit">検索</button>
+      </form>
+      <div class="head-meta">
+        <p class="updated" id="updated"></p>
+        <button type="button" class="about-open head-about" data-about>このサイトについて</button>
+      </div>
+    </div>
+    <div class="palette-line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </header>
+
+  <main class="layout">
+    <section class="results" aria-label="検索結果">
+      <div class="results-panel" id="resultsPanel">
+        <div class="results-head">
+          <button type="button" class="filter-open" id="filterToggle" aria-expanded="false" aria-controls="filters">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            <span id="filterToggleText">絞り込み</span>
+          </button>
+          <p class="count" id="count" aria-live="polite"></p>
+          <nav class="pager top" id="pagerTop" aria-label="ページ（上）"></nav>
+          <label class="sortbox"><span class="sortlabel">並び順</span>
+            <select id="sort">
+              <option value="new">新しい順</option>
+              <option value="old">古い順</option>
+              <option value="long">長い順</option>
+              <option value="short">短い順</option>
+            </select>
+          </label>
+          <div class="viewswitch" role="group" aria-label="表示のしかた" id="viewSwitch">
+            <button type="button" data-view="list" aria-pressed="true">リスト</button>
+            <button type="button" data-view="card" aria-pressed="false">カード</button>
+          </div>
+        </div>
+        <ul class="items list" id="list"></ul>
+        <p class="empty" id="empty" hidden>条件に合うアーカイブがありません。<br>条件を減らすか、「条件をクリア」を押してください。</p>
+        <nav class="pager" id="pager" aria-label="ページ"></nav>
+      </div>
+    </section>
+
+    <aside class="filters" id="filters" aria-label="絞り込み">
+      <div class="filters-head">
+        <h2>絞り込み</h2>
+        <button type="button" class="linkbtn pc-only" id="reset">条件をクリア</button>
+        <button type="button" class="closebtn sp-only" id="filterClose" aria-label="閉じる">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="filters-body">
+        <fieldset class="box">
+          <legend class="sr">種類</legend>
+          <button type="button" class="box-head" data-box="type" aria-expanded="true"><span class="name">種類</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="box-body typelist" id="types"></div>
+        </fieldset>
+
+        <fieldset class="box">
+          <legend class="sr">メンバー（出演）</legend>
+          <button type="button" class="box-head" data-box="member" aria-expanded="true"><span class="name">メンバー（出演）</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="box-body">
+            <div class="checklist" id="members"></div>
+            <div class="subopts">
+              <label><input type="checkbox" id="memberAnd"> 選んだメンバーが全員出演</label>
+              <label><input type="checkbox" id="memberOnly"> 選んだメンバーだけが出演（完全一致）</label>
+              <label><input type="checkbox" id="ownerOnly"> 選んだメンバーのチャンネルのみ</label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="box" id="unitField">
+          <legend class="sr">ユニット</legend>
+          <button type="button" class="box-head" data-box="unit" aria-expanded="true"><span class="name">ユニット</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="box-body chips" id="units"></div>
+        </fieldset>
+
+        <fieldset class="box">
+          <legend class="sr">ジャンル</legend>
+          <button type="button" class="box-head" data-box="genre" aria-expanded="true"><span class="name">ジャンル</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="box-body">
+            <label class="andopt"><input type="checkbox" id="genreAnd"> 選んだジャンルをすべて含む</label>
+            <div class="checklist" id="genres"></div>
+            <button type="button" class="linkbtn" id="genreMore" hidden></button>
+          </div>
+        </fieldset>
+
+        <fieldset class="box" id="costumeField" hidden>
+          <legend class="sr">衣装</legend>
+          <button type="button" class="box-head" data-box="costume" aria-expanded="true"><span class="name">衣装</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="box-body">
+            <div class="checklist" id="costumes"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="box">
+          <legend class="sr">長さ・配信日</legend>
+          <button type="button" class="box-head" data-box="date" aria-expanded="true"><span class="name">長さ・配信日</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="box-body stack">
+            <label class="fieldlabel">長さ
+              <select id="len">
+                <option value="">指定なし</option>
+                <option value="0-3600">1時間未満</option>
+                <option value="3600-7200">1〜2時間</option>
+                <option value="7200-10800">2〜3時間</option>
+                <option value="10800-">3時間以上</option>
+              </select>
+            </label>
+            <div class="fieldlabel">配信日
+              <div class="daterow">
+                <input id="from" type="date" aria-label="開始日"><span>〜</span><input id="to" type="date" aria-label="終了日">
+              </div>
+            </div>
+            <div class="quick" id="quick">
+              <button type="button" data-range="7">1週間</button>
+              <button type="button" data-range="30">1か月</button>
+              <button type="button" data-range="365">1年</button>
+              <button type="button" data-range="0">指定なし</button>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="filters-foot sp-only">
+        <button type="button" class="btn" id="resetSp">クリア</button>
+        <button type="button" class="btn primary" id="filterDone">表示する</button>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <p class="updated-foot" id="updatedFoot"></p>
+    当サイトは Palette Project の非公式ファンサイトです。動画情報は YouTube Data API を利用して取得しています。
+    <button type="button" class="about-open" data-about>このサイトについて</button>
+  </footer>
+
+  <dialog class="about" id="about" aria-labelledby="aboutTitle">
+    <div class="about-head">
+      <h2 id="aboutTitle">このサイトについて</h2>
+      <button type="button" class="about-close" id="aboutClose" aria-label="閉じる">×</button>
+    </div>
+    <div class="about-body">
+      <p class="about-lead">Palette Project の配信アーカイブを探せる、ファンによる非公式サイトです。公式・運営会社とは関係ありません。</p>
+      <p>パレサーチは、Palette Project（パレプロ）のメンバー・公式チャンネルの配信や動画のアーカイブを、メンバー・ユニット・ジャンル・衣装・配信日などで探せるサイトです。</p>
+      <h3>非公式のファンサイトです</h3>
+      <p>ファンが個人で作っている非公式サイトです。このサイトの内容について、公式へのお問い合わせはご遠慮ください。</p>
+      <h3>権利について</h3>
+      <p>動画・サムネイル・名称などの権利は、各権利者に帰属します。サムネイルは YouTube の画像をそのまま表示しています。</p>
+      <h3>ジャンル・出演者について</h3>
+      <p>ジャンル・出演者・ユニット・衣装は、タイトルからの自動判定と手作業で付けています。間違いや付け漏れがある場合があります。</p>
+      <h3>更新について</h3>
+      <p>動画の情報は YouTube Data API を使い、約3時間ごとに自動で取得しています。削除・非公開になった動画は、順次一覧から消えます。</p>
+      <h3>公式サイト</h3>
+      <ul>
+        <li><a href="https://paletteproject.jp/" target="_blank" rel="noopener">Palette Project 公式サイト</a></li>
+        <li><a href="https://paletteproject.jp/guidelines" target="_blank" rel="noopener">二次創作ガイドライン</a></li>
+      </ul>
+    </div>
+    <div class="about-foot"><button type="button" class="about-ok" id="aboutOk">閉じる</button></div>
+  </dialog>
+
+  <script src="data/archives.js"></script>
+  <script src="app.js?v=20261205h"></script>
+</body>
+</html>
