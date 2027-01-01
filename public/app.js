@@ -194,9 +194,12 @@
     const mLabel = (c) =>
       `<label style="${chStyle(c)}"><input type="checkbox" value="${c.key}" ${state.members.includes(c.key) ? 'checked' : ''}><span class="dot"></span><span class="name">${esc(c.name)}</span><span class="n">${num(mCount[c.key])}</span></label>`;
     // 卒業メンバーは現役の下に小見出しを付けて並べる（チャンネルがないので「チャンネルのみ」のときは件数0で出ない）
+    // 卒業メンバーは最初は閉じておき、小見出しを押すと開く（開閉はブラウザに覚える）
     const grads = GRADS.filter((c) => mCount[c.key]);
     $('members').innerHTML = DATA.channels.filter((c) => mCount[c.key]).map(mLabel).join('')
-      + (grads.length ? `<p class="grp">卒業メンバー</p>${grads.map(mLabel).join('')}` : '');
+      + (grads.length ? `<button type="button" class="grp grp-toggle" id="gradToggle" aria-controls="gradList"><span class="name">卒業メンバー（${grads.length}）</span><span class="sel" hidden></span><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+        + `<div class="grad-list" id="gradList">${grads.map(mLabel).join('')}</div>` : '');
+    renderGradToggle();
     const units = (DATA.units || []).filter((u) => uCount[u]);
     $('units').innerHTML = units.map((u) =>
       `<button type="button" class="chip" data-unit="${esc(u)}" aria-pressed="${state.units.includes(u)}">${esc(u)} <span class="n">${num(uCount[u])}</span></button>`).join('');
@@ -211,6 +214,23 @@
     $('costumes').innerHTML = costumes.map((g) =>
       `<label><input type="checkbox" value="${esc(g)}" ${state.costumes.includes(g) ? 'checked' : ''}><span class="name">${esc(g)}</span><span class="n">${num(cCount[g])}</span></label>`).join('');
     $('costumeField').hidden = !costumes.length;
+  }
+
+  // ---- 卒業メンバーの開閉 ----
+  // 最初は閉じる。URL などで卒業メンバーが選ばれた状態で開いたときは、見えるように開く
+  const LS_GRAD = 'palepro-search-grads-open';
+  let gradsOpen = false;
+  try { gradsOpen = localStorage.getItem(LS_GRAD) === '1'; } catch { /* 保存できない環境でも動かす */ }
+  function renderGradToggle() {
+    const t = $('gradToggle'); if (!t) return;
+    const n = GRADS.filter((c) => state.members.includes(c.key)).length;
+    t.setAttribute('aria-expanded', gradsOpen);
+    t.classList.toggle('closed', !gradsOpen);
+    $('gradList').hidden = !gradsOpen;
+    const sel = t.querySelector('.sel');
+    sel.hidden = !(n && !gradsOpen); // 閉じていても選んでいる数は見えるように
+    sel.textContent = n || '';
+    sel.title = n ? `${n}人を選択中` : '';
   }
 
   // 表示するページ番号: 1 … 4 5 [6] 7 8 … 20
@@ -299,6 +319,7 @@
     for (const el of document.querySelectorAll('#types input')) el.checked = state.type === el.value;
     for (const el of document.querySelectorAll('#units .chip')) el.setAttribute('aria-pressed', state.units.includes(el.dataset.unit));
     renderBoxHeads();
+    renderGradToggle();
     writeUrl(push);
     renderShare(res.length);
   }
@@ -376,6 +397,12 @@
   $('memberAnd').addEventListener('change', (e) => { state.memberAnd = e.target.checked; update(); });
   $('memberOnly').addEventListener('change', (e) => { state.memberOnly = e.target.checked; syncInputs(); update(); });
   $('ownerOnly').addEventListener('change', (e) => { state.ownerOnly = e.target.checked; syncInputs(); renderChoices(); update(); });
+  $('members').addEventListener('click', (e) => {
+    if (!e.target.closest('#gradToggle')) return;
+    gradsOpen = !gradsOpen;
+    try { localStorage.setItem(LS_GRAD, gradsOpen ? '1' : '0'); } catch { /* 無視 */ }
+    renderGradToggle();
+  });
   $('members').addEventListener('change', (e) => { if (e.target.type === 'checkbox') { state.members = toggle(state.members, e.target.value); update(); } });
   $('genres').addEventListener('change', (e) => { if (e.target.type === 'checkbox') { state.genres = toggle(state.genres, e.target.value); update(); } });
   $('costumes').addEventListener('change', (e) => { if (e.target.type === 'checkbox') { state.costumes = toggle(state.costumes, e.target.value); update(); } });
@@ -436,5 +463,7 @@
     $('updated').textContent = `最終更新 ${t}（${num(videos.length)}件）`;
     $('updatedFoot').textContent = `最終更新 ${t}（${num(videos.length)}件）`;
   }
-  readUrl(); syncInputs(); renderChoices(); render();
+  readUrl();
+  if (GRADS.some((c) => state.members.includes(c.key))) gradsOpen = true; // 卒業メンバーを選んだ URL で開いたときは見えるように
+  syncInputs(); renderChoices(); render();
 })();
