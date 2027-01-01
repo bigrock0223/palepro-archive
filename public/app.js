@@ -71,6 +71,14 @@
     page = Math.max(1, parseInt(p.get('page'), 10) || 1);
   }
   function writeUrl(push = false) {
+    const qs = queryString(true);
+    const url = qs ? `?${qs}` : location.pathname;
+    // ページ移動はブラウザの「戻る」で戻れるよう履歴に積む
+    // 埋め込み表示など履歴を操作できない環境でも止まらないようにする
+    try { if (push) history.pushState(null, '', url); else history.replaceState(null, '', url); } catch (e) { /* 無視 */ }
+  }
+  // 今の条件を URL の ? 以降の形にする（withPage=false は共有用で、ページ番号を付けない）
+  function queryString(withPage) {
     const p = new URLSearchParams();
     if (state.q) p.set('q', state.q);
     if (state.members.length) p.set('member', state.members.join(','));
@@ -84,12 +92,8 @@
     for (const k of ['from', 'to', 'len', 'type']) if (state[k]) p.set(k, state[k]);
     if (state.sort !== 'new') p.set('sort', state.sort);
     if (state.view !== 'list') p.set('view', state.view);
-    if (page > 1) p.set('page', page);
-    const qs = p.toString();
-    const url = qs ? `?${qs}` : location.pathname;
-    // ページ移動はブラウザの「戻る」で戻れるよう履歴に積む
-    // 埋め込み表示など履歴を操作できない環境でも止まらないようにする
-    try { if (push) history.pushState(null, '', url); else history.replaceState(null, '', url); } catch (e) { /* 無視 */ }
+    if (withPage && page > 1) p.set('page', page);
+    return p.toString();
   }
 
   // ---- 絞り込み ----
@@ -234,6 +238,40 @@
         : `<div class="spnav">${nav(Math.max(1, page - 1), '前へ', 'prev', '前のページ')}<span class="pos"><strong>${page}</strong> / ${total} ページ</span>${nav(Math.min(total, page + 1), '次へ', 'next', '次のページ')}</div>`);
   }
 
+  // ---- X で共有 ----
+  // 共有する URL はいつも公開サイトの住所にする（file:// で開いたときも同じ URL になるように）。ページ番号は付けない
+  const SITE_URL = 'https://palesearch-fan.github.io/';
+  // 投稿文：「暁月クララ・歌枠 の配信アーカイブ 805件｜パレサーチ」。長すぎる条件は途中で「ほか」にする
+  function shareText(count) {
+    const fmtDay = (d) => d.replace(/-/g, '/');
+    const parts = [];
+    if (state.q) parts.push(`「${state.q}」`);
+    const names = state.members.map((k) => chMap[k]?.name).filter(Boolean);
+    if (names.length) {
+      let s = names.join('・');
+      if (state.ownerOnly) s += 'のチャンネル';
+      else if (state.memberOnly) s += 'だけ出演';
+      else if (state.memberAnd && names.length > 1) s += '（全員出演）';
+      parts.push(s);
+    }
+    parts.push(...state.units, ...state.genres, ...state.costumes.map((g) => `衣装:${g}`));
+    if (state.len) parts.push($('len').selectedOptions[0]?.textContent || '');
+    if (state.from || state.to) parts.push(`${state.from ? fmtDay(state.from) : ''}〜${state.to ? fmtDay(state.to) : ''}`);
+    const kind = TYPE_LABEL[state.type] ? (state.type === 'live' ? '配信アーカイブ' : TYPE_LABEL[state.type]) : '配信アーカイブ';
+    let cond = '';
+    for (const [i, p] of parts.filter(Boolean).entries()) {
+      const next = cond ? `${cond}・${p}` : p;
+      if (next.length > 60 && i) { cond += 'ほか'; break; }
+      cond = next;
+    }
+    return `${cond ? `${cond} の` : 'パレプロの'}${kind} ${num(count)}件｜パレサーチ`;
+  }
+  function renderShare(count) {
+    const qs = queryString(false);
+    const url = SITE_URL + (qs ? `?${qs}` : '');
+    $('share').href = `https://x.com/intent/post?text=${encodeURIComponent(shareText(count))}&url=${encodeURIComponent(url)}`;
+  }
+
   let lastCount = 0;
   function render(push = false) {
     const res = filter();
@@ -262,6 +300,7 @@
     for (const el of document.querySelectorAll('#units .chip')) el.setAttribute('aria-pressed', state.units.includes(el.dataset.unit));
     renderBoxHeads();
     writeUrl(push);
+    renderShare(res.length);
   }
 
   // ---- 絞り込み欄の各見出しの開閉（閉じた欄はブラウザに覚える。最初はすべて開いた状態）----

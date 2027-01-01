@@ -4,9 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>パレサーチ ― パレプロ アーカイブ検索（非公式ファンサイト）</title>
+  <meta name="description" content="Palette Project の配信アーカイブを、メンバー・ジャンル・衣装などで探せる、ファンによる非公式サイトです。">
+  <!-- X などで共有したときのカード。サーバーがないので、検索条件に関係なくいつも同じカードになる -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="パレサーチ">
+  <meta property="og:title" content="パレサーチ ― パレプロ アーカイブ検索（非公式ファンサイト）">
+  <meta property="og:description" content="Palette Project の配信アーカイブを、メンバー・ジャンル・衣装などで探せる、ファンによる非公式サイトです。">
+  <meta property="og:url" content="https://palesearch-fan.github.io/">
+  <meta property="og:image" content="https://palesearch-fan.github.io/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="パレサーチ ― パレプロ アーカイブ検索（非公式ファンサイト）">
+  <meta property="og:locale" content="ja_JP">
+  <meta name="twitter:card" content="summary_large_image">
   <!-- 検索サイト専用の見た目（B案）。確認モードは style.css を使う -->
   <!-- ?v= は変更のたびに日付を変える（ブラウザに古いファイルを使わせないため） -->
-  <link rel="stylesheet" href="search.css?v=20261205h">
+  <link rel="stylesheet" href="search.css?v=20270101a">
 </head>
 <body>
   <header class="site-header">
@@ -50,6 +63,11 @@
             <button type="button" data-view="list" aria-pressed="true">リスト</button>
             <button type="button" data-view="card" aria-pressed="false">カード</button>
           </div>
+          <!-- 今の検索条件を X で共有（href は app.js が条件に合わせて書き換える） -->
+          <a class="share" id="share" href="https://x.com/intent/post" target="_blank" rel="noopener" aria-label="今の検索結果を X で共有" title="今の検索結果を X で共有">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
+            <span class="share-text">で共有</span>
+          </a>
         </div>
         <ul class="items list" id="list"></ul>
         <p class="empty" id="empty" hidden>条件に合うアーカイブがありません。<br>条件を減らすか、「条件をクリア」を押してください。</p>
@@ -177,6 +195,6 @@
   </dialog>
 
   <script src="data/archives.js"></script>
-  <script src="app.js?v=20261205h"></script>
+  <script src="app.js?v=20270101a"></script>
 </body>
 </html>

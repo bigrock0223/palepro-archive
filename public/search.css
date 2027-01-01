@@ -115,6 +115,20 @@ select, input[type=date] {
 .viewswitch button:hover { color: var(--accent-ink); }
 .viewswitch button[aria-pressed=true] { background: var(--ink); color: var(--panel); font-weight: 600; cursor: default; }
 .filter-open { display: none; }
+/* X で共有（件数の行の右端。4-5 のボタン） */
+.share {
+  display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink);
+  font-size: 12px; text-decoration: none; white-space: nowrap;
+}
+.share:hover { border-color: var(--accent); color: var(--accent-ink); }
+.share:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* 結果の欄が狭いときは、1行に収まるよう共有を X のマークだけにし、「並び順」の文字を省く */
+@container (max-width: 700px) {
+  .share { width: 32px; padding: 0; justify-content: center; }
+  .share-text { display: none; }
+  .sortbox .sortlabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
 
 /* 一覧の1件（リスト・カード共通の部品） */
 .items { list-style: none; margin: 0; padding: 0; }
@@ -275,7 +289,7 @@ select, input[type=date] {
   .layout { display: block; padding: 0; }
   .results-panel { border: none; border-radius: 0; background: transparent; overflow: visible; }
   .results-head {
-    display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "filter sort" "count count";
+    display: grid; grid-template-columns: 1fr 1fr 44px; grid-template-areas: "filter sort share" "count count count";
     gap: 8px; padding: 8px 16px 0; border-bottom: none;
   }
   .filter-open {
@@ -287,6 +301,10 @@ select, input[type=date] {
   .sortbox select { width: 100%; height: 44px; }
   .count { grid-area: count; padding: 4px 0 8px; }
   .viewswitch { display: none; }
+  /* スマホの共有は「絞り込み」「並び順」の右に、X のマークだけの正方形で置く */
+  .share { grid-area: share; justify-content: center; width: 44px; height: 44px; padding: 0; }
+  .share svg { width: 16px; height: 16px; }
+  .share-text { display: none; }
 
   .items { background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .items.list .item, .items.card .item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-bottom: 1px solid var(--line-soft); }
